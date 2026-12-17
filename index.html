@@ -1990,5 +1990,91 @@ setInterval(async ()=>{
       window.saveWorkerProfile._cardWrapped = true;
     }
   })();
+</script><script>
+  (function () {
+    function cleanPhone(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (digits.startsWith('00222') && digits.length >= 13) return digits.slice(5, 13);
+      if (digits.startsWith('222') && digits.length >= 11) return digits.slice(3, 11);
+      return digits.slice(0, 8);
+    }
+
+    function buildWhatsAppOrderUrl(order, targetPhone) {
+      const phone = cleanPhone(targetPhone) || cleanPhone(window.state?.settings?.sadadPhone) || '41847344';
+      const lines = [
+        `مرحباً، بخصوص الطلب رقم: ${order.id || ''}`,
+        `الخدمة: ${order.serviceLabel || ''}`,
+        `العميل: ${order.familyName || ''}`,
+        `الهاتف: ${order.familyPhone || ''}`,
+        `الحي: ${order.district || ''}`
+      ];
+
+      if (order.scheduledDate || order.scheduledTime) {
+        lines.push(`الموعد: ${[order.scheduledDate, order.scheduledTime].filter(Boolean).join(' - ')}`);
+      }
+      if (order.paymentRef) {
+        lines.push(`مرجع سداد: ${order.paymentRef}`);
+      }
+      if (order.notes) {
+        lines.push(`ملاحظات: ${order.notes}`);
+      }
+      if (order.lat && order.lng) {
+        lines.push(`الموقع GPS: https://www.google.com/maps?q=${order.lat},${order.lng}`);
+      }
+
+      const text = encodeURIComponent(lines.join('\n'));
+      return `https://wa.me/222${phone}?text=${text}`;
+    }
+
+    function injectWhatsAppButtons() {
+      if (!window.state || !Array.isArray(window.state.orders)) return;
+      const byId = new Map(window.state.orders.map((o) => [String(o.id), o]));
+
+      document.querySelectorAll('.order-item').forEach((card) => {
+        if (card.querySelector('.rahati-wa-order-btn')) return;
+
+        const headText = card.querySelector('.order-head strong')?.textContent || '';
+        const matchId = headText.match(/#(ORD-[^\s•]+)/);
+        if (!matchId) return;
+
+        const order = byId.get(matchId[1]);
+        if (!order) return;
+
+        const inFamily = Boolean(card.closest('#sectionFamily'));
+        const targetPhone = inFamily
+          ? (window.state.settings?.sadadPhone || '41847344')
+          : (order.familyPhone || window.state.settings?.sadadPhone || '41847344');
+
+        const btnLabel = inFamily ? '💬 إرسال تفاصيل الطلب عبر واتساب' : '💬 واتساب العميل';
+
+        const link = document.createElement('a');
+        link.className = 'btn btn-success btn-sm rahati-wa-order-btn';
+        link.style.textDecoration = 'none';
+        link.style.marginTop = '8px';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.href = buildWhatsAppOrderUrl(order, targetPhone);
+        link.textContent = btnLabel;
+
+        card.appendChild(link);
+      });
+    }
+
+    const origRenderAll = window.renderAll;
+    if (typeof origRenderAll === 'function' && !origRenderAll._waWrapped) {
+      window.renderAll = function () {
+        origRenderAll.apply(this, arguments);
+        injectWhatsAppButtons();
+      };
+      window.renderAll._waWrapped = true;
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', injectWhatsAppButtons);
+    } else {
+      injectWhatsAppButtons();
+    }
+    setTimeout(injectWhatsAppButtons, 300);
+  })();
 </script></body>
 </html>
