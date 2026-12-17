@@ -554,5 +554,30 @@
       }
     }
   </script>
-</body>
+<!-- Firebase ADMIN RAHATI -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfigAdmin = { apiKey: "AIzaSyCWipqMmu6WYRCptP88uBOzmPsg8hcNdME", authDomain: "rahati-services-e6e29.firebaseapp.com", projectId: "rahati-services-e6e29", storageBucket: "rahati-services-e6e29.firebasestorage.app", messagingSenderId: "825668265566", appId: "1:825668265566:web:c38623c316b53d371df6cf" };
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfigAdmin);
+const dbAdmin = firebase.firestore();
+let box = document.createElement('div');
+box.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#fff;border:2px solid #0a7cff;border-radius:12px;padding:12px;max-height:320px;overflow:auto;box-shadow:0 5px 20px rgba(0,0,0,.2);font-family:sans-serif;direction:rtl;text-align:right;';
+box.innerHTML = '<b style="font-size:16px">📦 طلبات Firebase - مباشر من كل الهواتف</b><div id="firebaseOrders" style="margin-top:8px">جاري التحميل...</div>';
+document.body.prepend(box);
+dbAdmin.collection('demandes').orderBy('_date','desc').limit(50).onSnapshot((snap)=>{
+  let el = document.getElementById('firebaseOrders');
+  if(snap.empty){ el.innerHTML = 'لا توجد طلبات بعد. قم بطلب تجريبي من الموقع.'; return; }
+  let html = '';
+  snap.forEach(doc=>{
+    let d = doc.data();
+    let name = d.name || d.customerName || d.nom || 'زبون';
+    let phone = d.phone || d.telephone || d.tel || '';
+    let service = d.service || d.serviceName || d.type || d._type || '';
+    let date = d._date || '';
+    html += '<div style="border-bottom:1px solid #eee;padding:8px 0"><b>'+name+'</b> - '+phone+'<br>خدمة: '+service+'<br><small>'+date+'</small></div>';
+  });
+  el.innerHTML = html;
+});
+</script></body>
 </html>
