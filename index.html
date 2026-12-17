@@ -1917,5 +1917,78 @@ setInterval(async ()=>{
     }
     setTimeout(runPatch, 300);
   })();
+</script><script>
+  (function () {
+    const MAX_DATA_URL_CHARS = 320000; // حد آمن لتجنب ثقل وثيقة Firestore
+
+    function compressIdCardToSafeBase64(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          let maxW = 560;
+          let quality = 0.55;
+          let result = '';
+
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            result = canvas.toDataURL('image/jpeg', quality);
+
+            if (result.length <= MAX_DATA_URL_CHARS) break;
+            maxW = Math.round(maxW * 0.75);
+            quality = Math.max(0.3, quality - 0.1);
+          }
+
+          callback(result);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const fileInput = document.getElementById('workerIdFile');
+    const preview = document.getElementById('workerIdPreview');
+
+    if (fileInput && !fileInput.dataset.safeCompressBound) {
+      fileInput.dataset.safeCompressBound = '1';
+      fileInput.addEventListener('change', function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+
+        compressIdCardToSafeBase64(file, function (compressedDataUrl) {
+          window.workerIdCardData = compressedDataUrl;
+          if (typeof savedIdImage !== 'undefined') {
+            savedIdImage = compressedDataUrl;
+          }
+          if (window.state && window.state.workerProfile) {
+            window.state.workerProfile.idCardImage = compressedDataUrl;
+          }
+          if (preview) {
+            preview.src = compressedDataUrl;
+            preview.style.display = 'block';
+          }
+          if (typeof showToast === 'function') {
+            showToast('تم تجهيز وضغط صورة البطاقة بنجاح');
+          }
+        });
+      });
+    }
+
+    const origSaveWorker = window.saveWorkerProfile;
+    if (typeof origSaveWorker === 'function' && !origSaveWorker._cardWrapped) {
+      window.saveWorkerProfile = async function () {
+        if (window.workerIdCardData && typeof savedIdImage !== 'undefined' && !savedIdImage) {
+          savedIdImage = window.workerIdCardData;
+        }
+        return await origSaveWorker.apply(this, arguments);
+      };
+      window.saveWorkerProfile._cardWrapped = true;
+    }
+  })();
 </script></body>
 </html>
