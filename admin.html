@@ -579,5 +579,26 @@ dbAdmin.collection('demandes').orderBy('_date','desc').limit(50).onSnapshot((sna
   });
   el.innerHTML = html;
 });
+</script><!-- تصغير صندوق Firebase -->
+<script>
+setTimeout(()=>{
+  let boxes = document.querySelectorAll('div');
+  for(let b of boxes){
+    if(b.innerHTML && b.innerHTML.includes('طلبات Firebase')){
+      b.style.cssText = 'position:fixed;bottom:10px;left:10px;right:10px;z-index:99999;background:#fff;border:2px solid #0a7cff;border-radius:12px;padding:8px;max-height:110px;overflow:hidden;box-shadow:0 5px 20px rgba(0,0,0,.25);font-family:sans-serif;direction:rtl;text-align:right;font-size:13px;';
+      let btn = document.createElement('button');
+      btn.textContent = '🔽 إظهار / إخفاء طلبات Firebase';
+      btn.style.cssText = 'background:#0a7cff;color:#fff;border:0;padding:6px 10px;border-radius:8px;width:100%;font-weight:bold;';
+      let isOpen = false;
+      btn.onclick = ()=>{
+        isOpen = !isOpen;
+        b.style.maxHeight = isOpen ? '320px' : '110px';
+        b.style.overflow = isOpen ? 'auto' : 'hidden';
+      };
+      b.prepend(btn);
+      break;
+    }
+  }
+}, 1500);
 </script></body>
 </html>
