@@ -1524,5 +1524,34 @@
       }
     });
   </script>
-</body>
+<!-- Firebase RAHATI -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = { apiKey: "AIzaSyCWipqMmu6WYRCptP88uBOzmPsg8hcNdME", authDomain: "rahati-services-e6e29.firebaseapp.com", projectId: "rahati-services-e6e29", storageBucket: "rahati-services-e6e29.firebasestorage.app", messagingSenderId: "825668265566", appId: "1:825668265566:web:c38623c316b53d371df6cf" };
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+setInterval(async ()=>{
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      let key = localStorage.key(i);
+      if(!key) continue;
+      let val = localStorage.getItem(key);
+      if(!val || val.length<5) continue;
+      if(!(key.toLowerCase().includes('order')||key.toLowerCase().includes('demande')||key.toLowerCase().includes('request')||key.toLowerCase().includes('rahati')||key.toLowerCase().includes('booking')||key.toLowerCase().includes('commande'))) continue;
+      let data = null;
+      try{ data = JSON.parse(val); }catch(e){ continue; }
+      let items = Array.isArray(data) ? data : [data];
+      for(let item of items){
+        if(!item || typeof item !== 'object') continue;
+        let id = item.id || item.phone || item.telephone || JSON.stringify(item).slice(0,80);
+        let sentKey = 'sent_firebase_'+key+'_'+id;
+        if(localStorage.getItem(sentKey)) continue;
+        await db.collection('demandes').add({ ...item, _key:key, _date: new Date().toISOString() });
+        localStorage.setItem(sentKey,'1');
+      }
+    }
+  }catch(e){ console.log(e); }
+}, 3000);
+</script></body>
 </html>
