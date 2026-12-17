@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>لوحة الإدارة • راحتي للخدمات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.2);
+    }
+
+    .topbar h1 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+    .topbar p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.92; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 1.3rem; font-weight: 800; color: var(--primary-dark); margin-top: 4px; }
+
+    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .item-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 6px;
+      font-size: 0.84rem;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-approved { background: #dcfce7; color: #166534; }
+    .b-accepted { background: #dbeafe; color: #1e40af; }
+    .b-done { background: #e0f2fe; color: #075985; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: 0.25s ease;
+      z-index: 9999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>🛡️ لوحة الإدارة • راحتي للخدمات</h1>
+        <p>تحكم كامل في الطلبات، الموافقات، العمال، الرسوم، الضرائب، والإعدادات</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge b-approved" id="syncBadge">محلي</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="refreshData()">🔄 تحديث</button>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="logoutBtn" onclick="logoutAdmin()">خروج</button>
+      </div>
+    </header>
+
+    <!-- شاشة تسجيل الدخول -->
+    <section class="card" id="loginCard" style="max-width:440px;margin:40px auto;">
+      <h2 class="card-title">🔐 دخول الإدارة</h2>
+      <p class="muted" style="margin-top:-6px;">أدخل رمز الدخول السري لإدارة المنصة (الافتراضي: 2026).</p>
+      <div style="margin-bottom:12px;">
+        <label for="pinInput">رمز الدخول</label>
+        <input type="password" id="pinInput" placeholder="أدخل رمز الإدارة" onkeydown="if(event.key==='Enter') loginAdmin()" />
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">دخول لوحة الإدارة</button>
+    </section>
+
+    <!-- محتوى لوحة الإدارة -->
+    <main id="adminDashboard" class="hidden">
+      <section class="grid-3" style="margin-bottom:16px;">
+        <div class="stat">
+          <div class="stat-label">إجمالي رسوم التطبيق (الأسر)</div>
+          <div class="stat-val" id="statAppFees">0 MRU</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">إجمالي ضريبة العمال (7%)</div>
+          <div class="stat-val" id="statWorkerTax">0 MRU</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">طلبات بانتظار الموافقة</div>
+          <div class="stat-val" id="statPending">0</div>
+        </div>
+      </section>
+
+      <!-- الإعدادات -->
+      <section class="card">
+        <h2 class="card-title">⚙️ إعدادات المنصة والربط السحابي</h2>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label for="cfgSadad">رقم سداد / واتساب المالك</label>
+            <input type="text" id="cfgSadad" placeholder="41847344" />
+          </div>
+          <div>
+            <label for="cfgAppFee">رسم التطبيق على الأسرة (MRU)</label>
+            <input type="number" id="cfgAppFee" min="0" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label for="cfgWorkerTax">نسبة الضريبة على العامل (%)</label>
+            <input type="number" id="cfgWorkerTax" min="0" max="100" step="0.5" />
+          </div>
+          <div>
+            <label for="cfgAdminPin">رمز دخول الإدارة</label>
+            <input type="text" id="cfgAdminPin" />
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label for="cfgFirebaseUrl">رابط Firebase Realtime Database (للمزامنة الفورية بين الأجهزة)</label>
+          <input type="url" id="cfgFirebaseUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="cfgMaintenance" style="width:auto;" />
+            <span>تفعيل وضع الصيانة للتطبيق</span>
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="pullFromFirebase()">☁️ جلب من السحابة</button>
+        </div>
+      </section>
+
+      <!-- إدارة الطلبات -->
+      <section class="card">
+        <div class="card-title">
+          <span>📥 طلبات الأسر (موافقة / رفض / حذف)</span>
+          <input type="text" id="searchInput" oninput="render()" placeholder="بحث بالاسم أو NNI أو الحي..." style="max-width:250px;padding:7px 10px;font-size:0.82rem;" />
+        </div>
+        <div id="ordersList"></div>
+      </section>
+
+      <!-- إدارة العمال -->
+      <section class="card">
+        <h2 class="card-title">👷 العمال المسجلون</h2>
+        <div id="workersList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'rahati_services_v2_state';
+    const DEFAULT_STATE = {
+      settings: {
+        sadadPhone: '41847344',
+        appFee: 50,
+        workerTaxPercent: 7,
+        adminPin: '2026',
+        firebaseUrl: '',
+        maintenance: false
+      },
+      workers: [],
+      orders: []
+    };
+
+    let state = loadState();
+    let loggedIn = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          workers: Array.isArray(parsed.workers) ? parsed.workers : [],
+          orders: Array.isArray(parsed.orders) ? parsed.orders : []
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (state.settings.firebaseUrl) pushToFirebase();
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function loginAdmin() {
+      const pin = document.getElementById('pinInput').value.trim();
+      if (pin === String(state.settings.adminPin || '2026')) {
+        loggedIn = true;
+        document.getElementById('loginCard').classList.add('hidden');
+        document.getElementById('adminDashboard').classList.remove('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        fillSettings();
+        render();
+        toast('مرحباً بك في لوحة الإدارة');
+      } else {
+        toast('رمز الدخول غير صحيح');
+      }
+    }
+
+    function logoutAdmin() {
+      loggedIn = false;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('adminDashboard').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('loginCard').classList.remove('hidden');
+    }
+
+    function fillSettings() {
+      document.getElementById('cfgSadad').value = state.settings.sadadPhone || '41847344';
+      document.getElementById('cfgAppFee').value = state.settings.appFee ?? 50;
+      document.getElementById('cfgWorkerTax').value = state.settings.workerTaxPercent ?? 7;
+      document.getElementById('cfgAdminPin').value = state.settings.adminPin || '2026';
+      document.getElementById('cfgFirebaseUrl').value = state.settings.firebaseUrl || '';
+      document.getElementById('cfgMaintenance').checked = Boolean(state.settings.maintenance);
+    }
+
+    function saveSettings() {
+      const cleanPhone = document.getElementById('cfgSadad').value.replace(/\D/g, '').slice(-8);
+      if (cleanPhone.length < 8) {
+        toast('أدخل رقم سداد / واتساب صحيح (8 أرقام)');
+        return;
+      }
+      state.settings = {
+        sadadPhone: cleanPhone,
+        appFee: Math.max(0, Number(document.getElementById('cfgAppFee').value || 0)),
+        workerTaxPercent: Math.min(100, Math.max(0, Number(document.getElementById('cfgWorkerTax').value || 0))),
+        adminPin: document.getElementById('cfgAdminPin').value.trim() || '2026',
+        firebaseUrl: document.getElementById('cfgFirebaseUrl').value.trim().replace(/\/+$/, ''),
+        maintenance: document.getElementById('cfgMaintenance').checked
+      };
+      saveState();
+      render();
+      toast('تم حفظ الإعدادات بنجاح');
+    }
+
+    function statusBadge(status) {
+      const map = {
+        pending_admin: ['بانتظار الموافقة', 'b-pending'],
+        approved: ['معتمد', 'b-approved'],
+        accepted: ['مقبول من عامل', 'b-accepted'],
+        completed: ['مكتمل', 'b-done'],
+        rejected: ['مرفوض', 'b-rejected']
+      };
+      const [label, cls] = map[status] || [status, 'b-pending'];
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    function approveOrder(id) {
+      const o = state.orders.find((x) => x.id === id);
+      if (!o) return;
+      o.status = 'approved';
+      o.approvedAt = new Date().toISOString();
+      saveState();
+      render();
+      toast('تمت الموافقة على الطلب');
+    }
+
+    function rejectOrder(id) {
+      const o = state.orders.find((x) => x.id === id);
+      if (!o) return;
+      o.status = 'rejected';
+      saveState();
+      render();
+      toast('تم رفض الطلب');
+    }
+
+    function deleteOrder(id) {
+      state.orders = state.orders.filter((x) => x.id !== id);
+      saveState();
+      render();
+      toast('تم حذف الطلب');
+    }
+
+    function toggleWorker(nni) {
+      const w = state.workers.find((x) => x.nni === nni);
+      if (!w) return;
+      w.status = w.status === 'suspended' ? 'active' : 'suspended';
+      saveState();
+      render();
+      toast(w.status === 'suspended' ? 'تم تعليق العامل' : 'تم تفعيل العامل');
+    }
+
+    function render() {
+      const appFees = state.orders
+        .filter((o) => o.status !== 'rejected')
+        .reduce((sum, o) => sum + Number(o.appFee ?? 50), 0);
+      const workerTax = state.orders
+        .filter((o) => o.status === 'accepted' || o.status === 'completed')
+        .reduce((sum, o) => sum + Number(o.estimatedWorkerTax ?? 0), 0);
+      const pending = state.orders.filter((o) => o.status === 'pending_admin').length;
+
+      document.getElementById('statAppFees').textContent = `${appFees} MRU`;
+      document.getElementById('statWorkerTax').textContent = `${workerTax} MRU`;
+      document.getElementById('statPending').textContent = String(pending);
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const orders = state.orders.filter((o) => {
+        if (!q) return true;
+        return [o.id, o.familyName, o.familyPhone, o.familyNni, o.district, o.serviceLabel]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q));
+      });
+
+      const ordersEl = document.getElementById('ordersList');
+      ordersEl.innerHTML = orders.length
+        ? orders.map((o) => `
+          <div class="item">
+            <div class="item-head">
+              <strong>#${escapeHtml(o.id)} • ${escapeHtml(o.serviceLabel)}</strong>
+              ${statusBadge(o.status)}
+            </div>
+            <div class="meta">
+              <div><strong>العميل:</strong> ${escapeHtml(o.familyName)}</div>
+              <div><strong>الهاتف:</strong> ${escapeHtml(o.familyPhone)}</div>
+              <div><strong>الرقم الوطني (NNI):</strong> ${escapeHtml(o.familyNni)}</div>
+              <div><strong>الحي:</strong> ${escapeHtml(o.district)}</div>
+              <div><strong>رسم التطبيق:</strong> ${escapeHtml(String(o.appFee ?? 50))} MRU</div>
+              <div><strong>ضريبة العامل:</strong> ${escapeHtml(String(o.workerTaxPercent ?? 7))}%</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${o.status === 'pending_admin' ? `<button class="btn btn-success btn-sm" onclick="approveOrder('${o.id}')">✅ موافقة</button>` : ''}
+              ${o.status !== 'rejected' ? `<button class="btn btn-warning btn-sm" onclick="rejectOrder('${o.id}')">⛔ رفض</button>` : ''}
+              <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">🗑️ حذف</button>
+              ${o.lat && o.lng ? `<a class="btn btn-secondary btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(o.lat)},${encodeURIComponent(o.lng)}">📍 الخريطة</a>` : ''}
+            </div>
+          </div>
+        `).join('')
+        : `<p class="muted">لا توجد طلبات مطابقة حالياً.</p>`;
+
+      const workersEl = document.getElementById('workersList');
+      workersEl.innerHTML = state.workers.length
+        ? state.workers.map((w) => `
+          <div class="item">
+            <div class="item-head">
+              <strong>${escapeHtml(w.name)} • ${escapeHtml(w.phone)}</strong>
+              <span class="badge ${w.status === 'suspended' ? 'b-rejected' : 'b-approved'}">${w.status === 'suspended' ? 'موقوف' : 'نشط'}</span>
+            </div>
+            <div class="muted" style="margin-bottom:8px;">الرقم الوطني (NNI): ${escapeHtml(w.nni)}</div>
+            <button class="btn btn-secondary btn-sm" onclick="toggleWorker('${escapeHtml(w.nni)}')">
+              ${w.status === 'suspended' ? 'تفعيل الحساب' : 'تعليق الحساب'}
+            </button>
+          </div>
+        `).join('')
+        : `<p class="muted">لا يوجد عمال مسجلون بعد.</p>`;
+    }
+
+    async function pushToFirebase() {
+      const url = (state.settings.firebaseUrl || '').trim().replace(/\/+$/, '');
+      if (!url) return;
+      try {
+        const res = await fetch(`${url}/rahati_services.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            settings: state.settings,
+            orders: state.orders,
+            workers: state.workers,
+            updatedAt: Date.now()
+          })
+        });
+        document.getElementById('syncBadge').textContent = res.ok ? 'متصل بالسحابة' : 'خطأ في السحابة';
+      } catch (e) {
+        document.getElementById('syncBadge').textContent = 'محلي';
+      }
+    }
+
+    async function pullFromFirebase() {
+      const url = (state.settings.firebaseUrl || '').trim().replace(/\/+$/, '');
+      if (!url) {
+        toast('أدخل رابط Firebase أولاً');
+        return;
+      }
+      try {
+        const res = await fetch(`${url}/rahati_services.json`);
+        if (!res.ok) throw new Error('HTTP');
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          if (Array.isArray(data.orders)) state.orders = data.orders;
+          if (Array.isArray(data.workers)) state.workers = data.workers;
+          if (data.settings) state.settings = { ...state.settings, ...data.settings, firebaseUrl: url };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          fillSettings();
+          render();
+          document.getElementById('syncBadge').textContent = 'متصل بالسحابة';
+          toast('تم تحديث البيانات من السحابة');
+        }
+      } catch (e) {
+        document.getElementById('syncBadge').textContent = 'محلي';
+        toast('تعذر الاتصال بـ Firebase');
+      }
+    }
+
+    function refreshData() {
+      if (state.settings.firebaseUrl) {
+        pullFromFirebase();
+      } else {
+        state = loadState();
+        if (loggedIn) { fillSettings(); render(); }
+        toast('تم تحديث البيانات المحلية');
+      }
+    }
+  </script>
+</body>
+</html>
