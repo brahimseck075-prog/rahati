@@ -1827,5 +1827,95 @@ setInterval(async ()=>{
   setInterval(hide, 400);
   new MutationObserver(hide).observe(document.body, {childList:true, subtree:true});
 })();
+</script><script>
+  (function () {
+    function fixStrayStyleText() {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const badNodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        const txt = (node.nodeValue || '').trim();
+        if (!txt) continue;
+        if (txt.includes(':root') || txt.includes('box-sizing') || txt.includes('@media')) {
+          badNodes.push(node);
+        }
+      }
+      if (badNodes.length) {
+        const mergedCss = badNodes.map((n) => n.nodeValue).join('\n');
+        badNodes.forEach((n) => {
+          n.nodeValue = '';
+        });
+        const styleEl = document.createElement('style');
+        styleEl.setAttribute('data-rahati-fix', '1');
+        styleEl.textContent = mergedCss;
+        document.head.appendChild(styleEl);
+      }
+    }
+
+    function relaxClientNniValidation() {
+      const nniInput =
+        document.getElementById('famNni') ||
+        document.querySelector('input[name="famNni"], input[id*="fam" i][id*="nni" i], input[placeholder*="الرقم الوطني للعميل" i]');
+
+      if (nniInput) {
+        nniInput.required = false;
+        nniInput.removeAttribute('required');
+        nniInput.removeAttribute('pattern');
+        nniInput.value = '';
+        const box = nniInput.closest('.field, .form-group, .input-group, div');
+        if (box && box.id !== 'sectionFamily' && box.id !== 'familyOrderForm') {
+          box.style.display = 'none';
+        }
+      }
+
+      const famForm = document.getElementById('familyOrderForm') || document.querySelector('form');
+      if (famForm && !famForm.dataset.nniPatched) {
+        famForm.dataset.nniPatched = '1';
+        famForm.addEventListener(
+          'submit',
+          () => {
+            if (nniInput) {
+              nniInput.required = false;
+              nniInput.value = '';
+            }
+          },
+          true
+        );
+      }
+    }
+
+    function bindWorkerCardHelper() {
+      const fileInput = document.getElementById('workerIdFile');
+      const preview = document.getElementById('workerIdPreview');
+      if (!fileInput || fileInput.dataset.boundCard) return;
+      fileInput.dataset.boundCard = '1';
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          window.workerIdCardData = ev.target.result;
+          if (preview) {
+            preview.src = ev.target.result;
+            preview.style.display = 'block';
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function runPatch() {
+      fixStrayStyleText();
+      relaxClientNniValidation();
+      bindWorkerCardHelper();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runPatch);
+    } else {
+      runPatch();
+    }
+    setTimeout(runPatch, 300);
+  })();
 </script></body>
 </html>
