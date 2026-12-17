@@ -1598,5 +1598,164 @@ setInterval(async ()=>{
   }
   setTimeout(() => observer.disconnect(), 10000);
 })();
+</script><!-- إضافة صورة بطاقة التعريف للعمال فقط + الانتقال التلقائي لطلبات الأسر -->
+<style>
+  .worker-id-box {
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px dashed #0f5132;
+    border-radius: 12px;
+    background: #f8fafc;
+    direction: rtl;
+    text-align: right;
+  }
+  .worker-id-label {
+    display: block;
+    font-weight: 700;
+    font-size: 13px;
+    color: #0f5132;
+    margin-bottom: 6px;
+  }
+  .worker-id-preview {
+    margin-top: 10px;
+    max-width: 100%;
+    max-height: 180px;
+    border-radius: 10px;
+    display: none;
+    border: 1px solid #cbd5e1;
+  }
+  .worker-id-note {
+    font-size: 11px;
+    color: #475569;
+    margin-top: 6px;
+  }
+</style>
+
+<script>
+(function setupWorkerIdUpload() {
+  window.workerIdCardData = null;
+
+  function compressImageToDataURL(file, maxWidth = 900, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function findWorkerSaveButton() {
+    const btns = Array.from(document.querySelectorAll('button, input[type="submit"]'));
+    return btns.find(b => (b.textContent || b.value || '').includes('حفظ بيانات العامل'));
+  }
+
+  function findApprovedOrdersSection() {
+    const els = Array.from(document.querySelectorAll('div, section, h2, h3, h4'));
+    return els.find(el =>
+      el.textContent &&
+      el.textContent.includes('الطلبات المعتمدة من الإدارة') &&
+      el.children.length < 20
+    );
+  }
+
+  function injectWorkerIdField() {
+    const saveBtn = findWorkerSaveButton();
+    if (!saveBtn || document.getElementById('workerIdCardBox')) return;
+
+    const box = document.createElement('div');
+    box.id = 'workerIdCardBox';
+    box.className = 'worker-id-box';
+    box.innerHTML = `
+      <label class="worker-id-label" for="workerIdCardInput">
+        🪪 صورة بطاقة التعريف الوطنية للعامل *
+      </label>
+      <input
+        id="workerIdCardInput"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        required
+      />
+      <img id="workerIdCardPreview" class="worker-id-preview" alt="معاينة بطاقة التعريف" />
+      <div class="worker-id-note">
+        مطلوبة للعامل فقط لمطابقة الاسم ورقم NNI قبل اعتماد الحساب.
+      </div>
+    `;
+
+    saveBtn.parentNode.insertBefore(box, saveBtn);
+
+    const fileInput = document.getElementById('workerIdCardInput');
+    const preview = document.getElementById('workerIdCardPreview');
+
+    fileInput.addEventListener('change', async function () {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        window.workerIdCardData = null;
+        preview.style.display = 'none';
+        return;
+      }
+      try {
+        const compressed = await compressImageToDataURL(file);
+        window.workerIdCardData = compressed;
+        preview.src = compressed;
+        preview.style.display = 'block';
+      } catch (err) {
+        alert('تعذر قراءة الصورة، يرجى اختيار صورة واضحة أخرى.');
+      }
+    });
+
+    // التحقق من الرقم الوطني (10 أرقام) والصورة، ثم الانتقال لطلبات الأسر
+    saveBtn.addEventListener('click', function () {
+      const inputs = Array.from(document.querySelectorAll('input'));
+      const nniInput = inputs.find(inp => {
+        const ph = (inp.placeholder || '').toLowerCase();
+        const lbl = (inp.closest('div')?.textContent || '').toLowerCase();
+        return ph.includes('1234567890') || lbl.includes('nni') || lbl.includes('الرقم الوطني');
+      });
+
+      if (nniInput) {
+        const cleanNNI = (nniInput.value || '').replace(/\D/g, '');
+        if (cleanNNI.length !== 10) {
+          alert('يرجى إدخال رقم وطني صحيح مكوّن من 10 أرقام.');
+          nniInput.focus();
+          return;
+        }
+      }
+
+      if (!window.workerIdCardData) {
+        alert('يرجى إرفاق صورة بطاقة التعريف للعامل.');
+        fileInput.focus();
+        return;
+      }
+
+      // الانتقال التلقائي إلى قسم الطلبات المعتمدة بعد الحفظ
+      setTimeout(() => {
+        const ordersSection = findApprovedOrdersSection();
+        if (ordersSection) {
+          ordersSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 450);
+    }, true);
+  }
+
+  injectWorkerIdField();
+  const observer = new MutationObserver(injectWorkerIdField);
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
 </script></body>
 </html>
