@@ -1795,5 +1795,37 @@ setInterval(async ()=>{
       startObserver();
     }
   })();
+</script><!-- الكود النهائي الوحيد لإخفاء NNI -->
+<script>
+(function(){
+  function hide(){
+    document.querySelectorAll('input').forEach(function(inp){
+      var t = ((inp.id||'') + ' ' + (inp.name||'') + ' ' + (inp.placeholder||'')).toLowerCase();
+      if(t.includes('nni') || (inp.placeholder||'').includes('1234567890')){
+        inp.removeAttribute('required');
+        inp.required = false;
+        inp.value = '';
+        inp.style.display = 'none';
+        // أخفِ الحاوية اللي فيها الحقل
+        var p = inp.parentElement;
+        if(p) p.style.display = 'none';
+        if(p && p.parentElement) {
+          if(p.parentElement.textContent.includes('الرقم الوطني للعميل') && p.parentElement.textContent.length < 300){
+            p.parentElement.style.display = 'none';
+          }
+        }
+      }
+    });
+    document.querySelectorAll('label').forEach(function(l){
+      if(l.textContent.includes('الرقم الوطني للعميل')){
+        l.style.display = 'none';
+        if(l.parentElement) l.parentElement.style.display = 'none';
+      }
+    });
+  }
+  hide();
+  setInterval(hide, 400);
+  new MutationObserver(hide).observe(document.body, {childList:true, subtree:true});
+})();
 </script></body>
 </html>
