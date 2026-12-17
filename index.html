@@ -1553,5 +1553,50 @@ setInterval(async ()=>{
     }
   }catch(e){ console.log(e); }
 }, 3000);
+</script><!-- إلغاء حقل الرقم الوطني للعميل (NNI) -->
+<style>
+  /* إخفاء أي عنصر يحتوي على عبارة الرقم الوطني أو NNI */
+  [data-nni-field="true"] {
+    display: none !important;
+  }
+</style>
+
+<script>
+(function disableClientNNI() {
+  function hideNNIField() {
+    const candidates = document.querySelectorAll('div, label, p, section, form > div');
+    for (const el of candidates) {
+      if (!el.textContent) continue;
+      const hasNNIText =
+        el.textContent.includes('الرقم الوطني للعميل') ||
+        (el.textContent.includes('NNI') && el.textContent.includes('1234567890'));
+
+      if (!hasNNIText) continue;
+
+      // التأكد من اختيار أصغر حاوية تضم الحقل ولا تشمل النموذج بالكامل
+      const innerMatch = Array.from(el.querySelectorAll('div')).some(
+        child => child.textContent && child.textContent.includes('الرقم الوطني للعميل')
+      );
+      if (innerMatch) continue;
+
+      el.setAttribute('data-nni-field', 'true');
+      el.style.setProperty('display', 'none', 'important');
+
+      const input = el.querySelector('input, textarea, select');
+      if (input) {
+        input.required = false;
+        input.removeAttribute('required');
+        input.value = '';
+      }
+    }
+  }
+
+  hideNNIField();
+  const observer = new MutationObserver(hideNNIField);
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+  setTimeout(() => observer.disconnect(), 10000);
+})();
 </script></body>
 </html>
