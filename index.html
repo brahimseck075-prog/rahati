@@ -2181,5 +2181,163 @@ setInterval(async ()=>{
   const observer = new MutationObserver(() => fixWorkerForm());
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
+</script><script>
+(function () {
+  const NNI_ID = 'rahatiWorkerNniForce';
+
+  function isWorkerSectionVisible(el) {
+    if (!el) return false;
+    const text = (el.id + ' ' + el.className + ' ' + (el.dataset ? JSON.stringify(el.dataset) : '')).toLowerCase();
+    if (text.includes('worker') || text.includes('عامل')) {
+      const style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && el.offsetParent !== null;
+    }
+    return false;
+  }
+
+  function findWorkerContainer() {
+    const candidates = Array.from(document.querySelectorAll('section, div, form, article'));
+    // ابحث عن حاوية تحتوي على رفع صورة بطاقة أو حقول العامل وليست للأسرة أو الإدارة
+    for (const el of candidates) {
+      const txt = (el.textContent || '');
+      const hasFile = !!el.querySelector('input[type="file"]');
+      const isAdminOrFamily = txt.includes('طلب خدمة جديدة للأسرة') || txt.includes('تسجيل دخول الإدارة');
+      if (hasFile && !isAdminOrFamily && (txt.includes('العامل') || txt.includes('بطاقة') || txt.includes('NNI') || txt.includes('الرقم الوطني') || isWorkerSectionVisible(el))) {
+        const rect = el.getBoundingClientRect();
+        if (rect.height > 120) return el;
+      }
+    }
+    // احتياطي: أي نموذج أو قسم ظاهر يحتوي على input[type="file"]
+    const fileInput = Array.from(document.querySelectorAll('input[type="file"]')).find(inp => inp.offsetParent !== null);
+    return fileInput ? (fileInput.closest('form') || fileInput.closest('section') || fileInput.parentElement?.parentElement) : null;
+  }
+
+  function forceShowExistingNNI(container) {
+    const inputs = Array.from(container.querySelectorAll('input, textarea, select'));
+    const targets = inputs.filter(inp => {
+      if (inp.id === NNI_ID) return false;
+      const meta = ((inp.id || '') + ' ' + (inp.name || '') + ' ' + (inp.placeholder || '') + ' ' + (inp.getAttribute('aria-label') || '')).toLowerCase();
+      const labelTxt = (inp.closest('label')?.textContent || '').toLowerCase();
+      return meta.includes('nni') || meta.includes('وطني') || labelTxt.includes('وطني') || labelTxt.includes('nni');
+    });
+
+    targets.forEach(inp => {
+      inp.hidden = false;
+      inp.disabled = false;
+      inp.style.setProperty('display', 'block', 'important');
+      inp.style.setProperty('visibility', 'visible', 'important');
+      inp.style.setProperty('opacity', '1', 'important');
+
+      let cur = inp.parentElement;
+      for (let i = 0; i < 4 && cur && cur !== container; i++) {
+        cur.hidden = false;
+        cur.style.setProperty('display', 'block', 'important');
+        cur.style.setProperty('visibility', 'visible', 'important');
+        cur.style.setProperty('opacity', '1', 'important');
+        cur = cur.parentElement;
+      }
+    });
+
+    return targets.length > 0;
+  }
+
+  function ensureWorkerNNI() {
+    const container = findWorkerContainer();
+    if (!container) return;
+
+    // أولاً: فك الإخفاء عن أي حقل رقم وطني موجود أصلاً داخل خانة العامل
+    const foundExisting = forceShowExistingNNI(container);
+
+    // ثانياً: تأكد أن رفع صورة البطاقة يقبل المعرض والكاميرا
+    container.querySelectorAll('input[type="file"]').forEach(fileInp => {
+      fileInp.removeAttribute('capture');
+      fileInp.setAttribute('accept', 'image/*');
+      fileInp.style.setProperty('display', 'block', 'important');
+      fileInp.style.setProperty('visibility', 'visible', 'important');
+      fileInp.style.setProperty('opacity', '1', 'important');
+    });
+
+    // ثالثاً: إذا كان الحقل الأصلي محذوفاً أو غير ظاهر فعلياً، أنشئ حقل NNI قوياً داخل خانة العامل فقط
+    const anyVisibleNNI = Array.from(container.querySelectorAll('input')).some(inp => {
+      const meta = ((inp.id || '') + ' ' + (inp.name || '') + ' ' + (inp.placeholder || '')).toLowerCase();
+      return (meta.includes('nni') || meta.includes('وطني')) && inp.offsetParent !== null;
+    });
+
+    if (!foundExisting && !anyVisibleNNI) {
+      let box = container.querySelector('#rahatiWorkerNniBox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'rahatiWorkerNniBox';
+        box.style.setProperty('margin', '12px 0', 'important');
+        box.style.setProperty('display', 'block', 'important');
+        box.style.setProperty('visibility', 'visible', 'important');
+        box.style.setProperty('opacity', '1', 'important');
+
+        const label = document.createElement('label');
+        label.htmlFor = NNI_ID;
+        label.textContent = 'الرقم الوطني (NNI) *';
+        label.style.setProperty('display', 'block', 'important');
+        label.style.setProperty('font-weight', '700', 'important');
+        label.style.setProperty('margin-bottom', '6px', 'important');
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = NNI_ID;
+        input.name = 'nni';
+        input.inputMode = 'numeric';
+        input.required = true;
+        input.placeholder = 'مثال: 1234567890';
+        input.style.setProperty('width', '100%', 'important');
+        input.style.setProperty('padding', '10px 12px', 'important');
+        input.style.setProperty('border', '1px solid #0f766e', 'important');
+        input.style.setProperty('border-radius', '10px', 'important');
+        input.style.setProperty('background', '#ffffff', 'important');
+        input.style.setProperty('color', '#0f172a', 'important');
+        input.style.setProperty('display', 'block', 'important');
+        input.style.setProperty('visibility', 'visible', 'important');
+        input.style.setProperty('opacity', '1', 'important');
+
+        box.appendChild(label);
+        box.appendChild(input);
+
+        const fileEl = container.querySelector('input[type="file"]');
+        const anchor = fileEl ? (fileEl.closest('div') || fileEl) : null;
+        if (anchor && anchor.parentElement) {
+          anchor.parentElement.insertBefore(box, anchor);
+        } else {
+          container.appendChild(box);
+        }
+      }
+    }
+  }
+
+  // تشغيل فوري + مراقبة مستمرة لأي إخفاء أو تبديل تبويب
+  ensureWorkerNNI();
+  document.addEventListener('DOMContentLoaded', ensureWorkerNNI);
+  document.addEventListener('click', () => setTimeout(ensureWorkerNNI, 60));
+
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    ensureWorkerNNI();
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+
+  // ربط القيمة تلقائياً بأي كائن إرسال يقرأ nni من window أو formData
+  window.addEventListener('submit', function (e) {
+    const forced = document.getElementById(NNI_ID);
+    if (!forced) return;
+    const form = e.target;
+    if (!form || !form.contains(forced)) return;
+    let hiddenMirror = form.querySelector('input[name="worker_nni_forced"]');
+    if (!hiddenMirror) {
+      hiddenMirror = document.createElement('input');
+      hiddenMirror.type = 'hidden';
+      hiddenMirror.name = 'worker_nni_forced';
+      form.appendChild(hiddenMirror);
+    }
+    hiddenMirror.value = forced.value.trim();
+  }, true);
+})();
 </script></body>
 </html>
