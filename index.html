@@ -1936,5 +1936,237 @@ setInterval(async ()=>{
       window.saveWorkerProfile._cardWrapped = true;
     }
   })();
+</script><script>
+(function () {
+  const STATE = {
+    ownerWhatsapp: '22241847344',
+    ownerDisplay: '41847344',
+    currency: 'MRU',
+    workerNni: '',
+    workerIdBase64: '',
+    workerIdName: ''
+  };
+
+  window.rahatiWorkerData = STATE;
+
+  function compressImage(file, maxWidth = 850, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read_failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('img_failed'));
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.width || maxWidth) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || maxWidth) * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function findWorkerSaveButton() {
+    return Array.from(document.querySelectorAll('button, input[type="submit"]')).find((el) => {
+      const t = (el.textContent || el.value || '').trim().toLowerCase();
+      return (
+        t.includes('حفظ بيانات العامل') ||
+        t.includes('save worker') ||
+        t.includes('enregistrer')
+      );
+    });
+  }
+
+  function mountWorkerKyc() {
+    const saveBtn = findWorkerSaveButton();
+    if (!saveBtn) return;
+
+    const card = saveBtn.closest('form, section, .card, div') || saveBtn.parentElement;
+    if (!card || document.getElementById('rahati_unified_kyc_box')) return;
+
+    const box = document.createElement('div');
+    box.id = 'rahati_unified_kyc_box';
+    box.style.cssText = 'margin:12px 0 14px;display:flex;flex-direction:column;gap:10px;';
+
+    // 1) الرقم الوطني (10 أرقام) بدون مستمع يمسح الكتابة
+    const nniWrap = document.createElement('div');
+    nniWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+
+    const nniLabel = document.createElement('label');
+    nniLabel.htmlFor = 'rahati_worker_nni';
+    nniLabel.textContent = 'الرقم الوطني للعامل (10 - NNI أرقام) *';
+    nniLabel.style.cssText = 'font-weight:700;color:#0f172a;font-size:14px;';
+
+    const nniInput = document.createElement('input');
+    nniInput.type = 'text';
+    nniInput.id = 'rahati_worker_nni';
+    nniInput.name = 'nni';
+    nniInput.inputMode = 'numeric';
+    nniInput.maxLength = 10;
+    nniInput.placeholder = '10 أرقام';
+    nniInput.style.cssText =
+      'width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;';
+
+    nniInput.addEventListener('change', () => {
+      STATE.workerNni = (nniInput.value || '').replace(/\D+/g, '').slice(0, 10);
+      window.rahatiWorkerNni = STATE.workerNni;
+    });
+
+    nniWrap.appendChild(nniLabel);
+    nniWrap.appendChild(nniInput);
+
+    // 2) صورة بطاقة التعريف (المعرض أو الكاميرا + ضغط تلقائي)
+    const photoWrap = document.createElement('div');
+    photoWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+
+    const photoLabel = document.createElement('label');
+    photoLabel.htmlFor = 'rahati_worker_id_photo';
+    photoLabel.textContent = '🪪 صورة بطاقة التعريف الوطنية للعامل *';
+    photoLabel.style.cssText = 'font-weight:700;color:#0f172a;font-size:14px;';
+
+    const photoInput = document.createElement('input');
+    photoInput.type = 'file';
+    photoInput.id = 'rahati_worker_id_photo';
+    photoInput.name = 'id_card_photo';
+    photoInput.accept = 'image/*';
+    photoInput.style.cssText =
+      'width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;';
+
+    const status = document.createElement('div');
+    status.textContent = 'اختر الصورة من المعرض أو التقطها بالكاميرا.';
+    status.style.cssText = 'font-size:12px;color:#475569;';
+
+    const preview = document.createElement('img');
+    preview.alt = 'معاينة بطاقة التعريف';
+    preview.style.cssText =
+      'display:none;max-width:100%;max-height:180px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;margin-top:4px;';
+
+    photoInput.addEventListener('change', async () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      status.textContent = 'جاري ضغط الصورة...';
+      try {
+        const b64 = await compressImage(file);
+        STATE.workerIdBase64 = b64;
+        STATE.workerIdName = file.name;
+        window.rahatiWorkerIdBase64 = b64;
+        window.rahatiWorkerIdFileName = file.name;
+        preview.src = b64;
+        preview.style.display = 'block';
+        status.textContent = 'تم تجهيز الصورة: ' + file.name;
+      } catch (_) {
+        STATE.workerIdBase64 = '';
+        preview.style.display = 'none';
+        status.textContent = 'تعذر قراءة الصورة، جرّب صورة أخرى.';
+      }
+    });
+
+    photoWrap.appendChild(photoLabel);
+    photoWrap.appendChild(photoInput);
+    photoWrap.appendChild(status);
+    photoWrap.appendChild(preview);
+
+    box.appendChild(nniWrap);
+    box.appendChild(photoWrap);
+    saveBtn.parentElement.insertBefore(box, saveBtn);
+
+    if (!saveBtn.dataset.rahatiFinalBound) {
+      saveBtn.dataset.rahatiFinalBound = '1';
+      saveBtn.addEventListener(
+        'click',
+        (e) => {
+          const nni = (nniInput.value || '').replace(/\D+/g, '').slice(0, 10);
+          STATE.workerNni = nni;
+          window.rahatiWorkerNni = nni;
+
+          if (nni.length !== 10) {
+            alert('يرجى إدخال الرقم الوطني للعامل (10 أرقام).');
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+          }
+          if (!STATE.workerIdBase64) {
+            alert('يرجى اختيار صورة بطاقة التعريف الوطنية للعامل أولاً.');
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    }
+  }
+
+  function ensureFamilyScheduleField() {
+    const familyForm = Array.from(document.querySelectorAll('form, section, div')).find((el) =>
+      (el.textContent || '').includes('طلب خدمة جديدة للأسرة')
+    );
+    if (!familyForm || document.getElementById('rahati_service_datetime')) return;
+
+    const submitBtn = Array.from(familyForm.querySelectorAll('button, input[type="submit"]')).pop();
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin:10px 0;display:flex;flex-direction:column;gap:6px;';
+
+    const lbl = document.createElement('label');
+    lbl.htmlFor = 'rahati_service_datetime';
+    lbl.textContent = '📅 تاريخ ووقت الخدمة المطلوبة';
+    lbl.style.cssText = 'font-weight:700;color:#0f172a;font-size:14px;';
+
+    const inp = document.createElement('input');
+    inp.type = 'datetime-local';
+    inp.id = 'rahati_service_datetime';
+    inp.name = 'service_datetime';
+    inp.style.cssText =
+      'width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;';
+
+    wrap.appendChild(lbl);
+    wrap.appendChild(inp);
+
+    if (submitBtn && submitBtn.parentElement) {
+      submitBtn.parentElement.insertBefore(wrap, submitBtn);
+    }
+  }
+
+  function bindWhatsappOrderHelper() {
+    window.rahatiBuildOrderWhatsappUrl = function (order = {}) {
+      const lines = [
+        'مرحباً راحتي للخدمات — طلب جديد (نواكشوط):',
+        order.clientName ? `العميل: ${order.clientName}` : '',
+        order.phone ? `الهاتف: ${order.phone}` : '',
+        order.service ? `الخدمة: ${order.service}` : '',
+        order.area ? `الحي: ${order.area}` : '',
+        order.schedule ? `الموعد: ${order.schedule}` : '',
+        order.amount ? `المبلغ: ${order.amount} ${STATE.currency}` : '',
+        `الدفع / سداد: ${STATE.ownerDisplay}`
+      ].filter(Boolean);
+      return `https://wa.me/${STATE.ownerWhatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+    };
+  }
+
+  function registerPwa() {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  }
+
+  function init() {
+    mountWorkerKyc();
+    ensureFamilyScheduleField();
+    bindWhatsappOrderHelper();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    init();
+    registerPwa();
+  });
+  window.addEventListener('load', init);
+  document.addEventListener('click', () => setTimeout(init, 140));
+})();
 </script></body>
 </html>
