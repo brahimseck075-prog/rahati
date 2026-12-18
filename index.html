@@ -2339,5 +2339,81 @@ setInterval(async ()=>{
     hiddenMirror.value = forced.value.trim();
   }, true);
 })();
+</script><script>
+(function () {
+  const FIELD_ID = 'rahati_worker_nni_clean';
+
+  function getWorkerContainer() {
+    const fileInputs = Array.from(document.querySelectorAll('input[type="file"]'));
+    for (const f of fileInputs) {
+      const box = f.closest('form, section, [id*="worker" i], [class*="worker" i], [data-tab*="worker" i]') || f.parentElement?.parentElement;
+      if (!box) continue;
+      const txt = box.textContent || '';
+      if (txt.includes('طلب خدمة جديدة للأسرة') || txt.includes('تسجيل دخول الإدارة')) continue;
+      if (box.offsetParent !== null) return box;
+    }
+    return null;
+  }
+
+  function applyWorkerFix() {
+    const workerBox = getWorkerContainer();
+    if (!workerBox) return;
+
+    // 1. السماح باختيار صورة البطاقة من المعرض أو الكاميرا داخل خانة العامل فقط
+    workerBox.querySelectorAll('input[type="file"]').forEach((fileInp) => {
+      fileInp.removeAttribute('capture');
+      fileInp.setAttribute('accept', 'image/*');
+    });
+
+    // 2. إذا كان هناك حقل NNI أصلي داخل خانة العامل، أظهره فقط دون تعديل قيمته
+    const existing = Array.from(workerBox.querySelectorAll('input')).find((inp) => {
+      if (inp.id === FIELD_ID) return false;
+      const key = ((inp.id || '') + ' ' + (inp.name || '') + ' ' + (inp.placeholder || '')).toLowerCase();
+      return key.includes('nni') || key.includes('وطني');
+    });
+
+    if (existing) {
+      existing.hidden = false;
+      existing.disabled = false;
+      existing.style.display = 'block';
+      existing.style.visibility = 'visible';
+      existing.style.opacity = '1';
+      return;
+    }
+
+    // 3. إنشاء حقل واحد فقط داخل خانة العامل إذا لم يكن موجوداً
+    if (document.getElementById(FIELD_ID)) return;
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin:12px 0;';
+
+    const lbl = document.createElement('label');
+    lbl.htmlFor = FIELD_ID;
+    lbl.textContent = 'الرقم الوطني (NNI)';
+    lbl.style.cssText = 'display:block;font-weight:700;margin-bottom:6px;';
+
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = FIELD_ID;
+    inp.name = 'nni';
+    inp.inputMode = 'numeric';
+    inp.placeholder = 'أدخل الرقم الوطني';
+    inp.style.cssText = 'width:100%;padding:10px 12px;border:1px solid #0f766e;border-radius:10px;background:#fff;color:#0f172a;';
+
+    wrap.appendChild(lbl);
+    wrap.appendChild(inp);
+
+    const fileEl = workerBox.querySelector('input[type="file"]');
+    const target = fileEl ? (fileEl.closest('div') || fileEl) : null;
+    if (target && target.parentElement) {
+      target.parentElement.insertBefore(wrap, target);
+    } else {
+      workerBox.appendChild(wrap);
+    }
+  }
+
+  window.addEventListener('load', applyWorkerFix);
+  document.addEventListener('click', () => setTimeout(applyWorkerFix, 150));
+})();
 </script></body>
 </html>
