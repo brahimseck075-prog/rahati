@@ -2076,5 +2076,110 @@ setInterval(async ()=>{
     }
     setTimeout(injectWhatsAppButtons, 300);
   })();
+</script><script>
+(function () {
+  function fixWorkerForm() {
+    const allInputs = Array.from(document.querySelectorAll('input, textarea, select'));
+
+    // 1. السماح باختيار صورة البطاقة من المعرض أو الكاميرا بدون إجبار التصوير المباشر
+    const fileInputs = Array.from(document.querySelectorAll('input[type="file"]'));
+    fileInputs.forEach((inp) => {
+      inp.removeAttribute('capture');
+      inp.setAttribute('accept', 'image/*');
+      inp.style.display = '';
+      inp.style.visibility = 'visible';
+      inp.style.opacity = '1';
+      if (inp.parentElement) {
+        inp.parentElement.style.display = '';
+        inp.parentElement.style.visibility = 'visible';
+      }
+    });
+
+    // 2. إظهار أي عنصر يخص الرقم الوطني / NNI إذا كان مخفياً
+    const nniCandidates = allInputs.filter((el) => {
+      const id = (el.id || '').toLowerCase();
+      const name = (el.name || '').toLowerCase();
+      const ph = (el.placeholder || '').toLowerCase();
+      const labelText = (el.closest('label, div, section')?.textContent || '').toLowerCase();
+      return (
+        id.includes('nni') ||
+        name.includes('nni') ||
+        ph.includes('nni') ||
+        ph.includes('وطني') ||
+        labelText.includes('الرقم الوطني') ||
+        labelText.includes('رقم الوطني') ||
+        labelText.includes('nni')
+      );
+    });
+
+    nniCandidates.forEach((el) => {
+      el.hidden = false;
+      el.disabled = false;
+      el.style.display = '';
+      el.style.visibility = 'visible';
+      el.style.opacity = '1';
+
+      let box = el.closest('.form-group, .field, .input-group, .mb-3, .mb-4, label, div');
+      for (let i = 0; i < 3 && box; i++) {
+        box.hidden = false;
+        box.style.display = '';
+        box.style.visibility = 'visible';
+        box.style.opacity = '1';
+        box = box.parentElement;
+      }
+    });
+
+    // 3. إذا لم يوجد حقل رقم وطني داخل نموذج العامل أصلاً، أنشئه تلقائياً
+    const workerForm =
+      document.querySelector('#workerForm, [data-tab="worker"] form, form') ||
+      fileInputs[0]?.closest('form');
+
+    if (workerForm && nniCandidates.length === 0) {
+      const hasInjected = workerForm.querySelector('#rahatiAutoNniInput');
+      if (!hasInjected) {
+        const wrapper = document.createElement('div');
+        wrapper.id = 'rahatiAutoNniWrapper';
+        wrapper.style.margin = '12px 0';
+        wrapper.style.display = 'flex';
+        wrapper.style.flexDirection = 'column';
+        wrapper.style.gap = '6px';
+
+        const lbl = document.createElement('label');
+        lbl.htmlFor = 'rahatiAutoNniInput';
+        lbl.textContent = 'الرقم الوطني (NNI) *';
+        lbl.style.fontWeight = '600';
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.id = 'rahatiAutoNniInput';
+        inp.name = 'nni';
+        inp.inputMode = 'numeric';
+        inp.placeholder = 'مثال: 1234567890';
+        inp.style.padding = '10px 12px';
+        inp.style.borderRadius = '8px';
+        inp.style.border = '1px solid #cbd5e1';
+
+        wrapper.appendChild(lbl);
+        wrapper.appendChild(inp);
+
+        const targetBefore = fileInputs[0]?.closest('div') || workerForm.lastElementChild;
+        if (targetBefore && targetBefore.parentElement === workerForm) {
+          workerForm.insertBefore(wrapper, targetBefore);
+        } else {
+          workerForm.appendChild(wrapper);
+        }
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fixWorkerForm);
+  } else {
+    fixWorkerForm();
+  }
+
+  const observer = new MutationObserver(() => fixWorkerForm());
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
 </script></body>
 </html>
