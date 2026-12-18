@@ -2474,5 +2474,77 @@ setInterval(async ()=>{
   window.addEventListener('load', attachSafeWorkerHandlers);
   document.addEventListener('click', () => setTimeout(attachSafeWorkerHandlers, 100));
 })();
+</script><script>
+(function () {
+  function keepOnlyIdPhotoForWorker() {
+    // 1. إزالة قيد الإجبار عن أي حقل رقم وطني وإخفاؤه داخل نموذج العامل
+    const fields = Array.from(document.querySelectorAll('input, textarea, select, label'));
+    fields.forEach((el) => {
+      const meta = (
+        (el.id || '') + ' ' +
+        (el.name || '') + ' ' +
+        (el.placeholder || '') + ' ' +
+        (el.getAttribute('aria-label') || '') + ' ' +
+        (el.textContent || '')
+      ).toLowerCase();
+
+      const isNni =
+        meta.includes('nni') ||
+        meta.includes('الرقم الوطني') ||
+        meta.includes('رقم الوطني') ||
+        meta.includes('10 أرقام');
+
+      if (!isNni) return;
+
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
+        el.required = false;
+        el.removeAttribute('required');
+        el.removeAttribute('pattern');
+        el.value = '';
+      }
+
+      const box = el.closest('.form-group, .field, .input-group, .mb-3, .mb-4, label, div') || el;
+      if (box && !box.querySelector('input[type="file"]')) {
+        box.style.setProperty('display', 'none', 'important');
+      } else {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    // 2. إزالة أي حقل NNI تم إنشاؤه مسبقاً بواسطة الترقيعات السابقة
+    ['rahatiWorkerNniBox', 'rahatiAutoNniWrapper', 'rahati_worker_nni_clean'].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node) node.remove();
+    });
+
+    // 3. جعل صورة بطاقة التعريف تقبل المعرض أو الكاميرا وتبقى مطلوبة فقط
+    document.querySelectorAll('input[type="file"]').forEach((fileInp) => {
+      fileInp.removeAttribute('capture');
+      fileInp.setAttribute('accept', 'image/*');
+      fileInp.required = true;
+      fileInp.disabled = false;
+      fileInp.style.setProperty('display', 'block', 'important');
+    });
+  }
+
+  // 4. تجاوز فحص الرقم الوطني عند إرسال نموذج العامل فقط
+  document.addEventListener(
+    'submit',
+    (e) => {
+      const form = e.target;
+      if (!form || !form.querySelector('input[type="file"]')) return;
+      form.querySelectorAll('input[name*="nni" i], input[id*="nni" i]').forEach((inp) => {
+        inp.required = false;
+        inp.removeAttribute('required');
+        if (!inp.value) inp.value = 'ID_ONLY';
+      });
+    },
+    true
+  );
+
+  window.addEventListener('DOMContentLoaded', keepOnlyIdPhotoForWorker);
+  window.addEventListener('load', keepOnlyIdPhotoForWorker);
+  document.addEventListener('click', () => setTimeout(keepOnlyIdPhotoForWorker, 120));
+})();
 </script></body>
 </html>
