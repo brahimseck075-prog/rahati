@@ -1984,7 +1984,7 @@ setInterval(async ()=>{
 
   function mountWorkerKyc() {
     const saveBtn = findWorkerSaveButton();
-    if (!saveBtn) return;
+    if (!saveBtn) { setTimeout(mountWorkerKyc, 1000); return; }
 
     const card = saveBtn.closest('form, section, .card, div') || saveBtn.parentElement;
     if (!card || document.getElementById('rahati_unified_kyc_box')) return;
