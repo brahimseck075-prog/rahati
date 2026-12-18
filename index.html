@@ -2415,5 +2415,64 @@ setInterval(async ()=>{
   window.addEventListener('load', applyWorkerFix);
   document.addEventListener('click', () => setTimeout(applyWorkerFix, 150));
 })();
+</script><script>
+(function () {
+  function attachSafeWorkerHandlers() {
+    const workerTab = document.querySelector('#workerTab, [data-tab="worker"], section, form');
+    const inputs = Array.from(document.querySelectorAll('input'));
+
+    // ابحث عن حقل الرقم الوطني الأصلي الظاهر في الصورة
+    const nniInput = inputs.find((inp) => {
+      if (inp.type === 'file' || inp.type === 'hidden') return false;
+      const ph = (inp.placeholder || '').toLowerCase();
+      const id = (inp.id || '').toLowerCase();
+      const name = (inp.name || '').toLowerCase();
+      const lbl = (inp.closest('label, div')?.textContent || '').toLowerCase();
+      return ph.includes('10 أرقام') || id.includes('nni') || name.includes('nni') || lbl.includes('الرقم الوطني');
+    });
+
+    if (nniInput && !nniInput.dataset.rahatiSafeBound) {
+      nniInput.dataset.rahatiSafeBound = '1';
+      nniInput.removeAttribute('pattern');
+      nniInput.setAttribute('inputmode', 'numeric');
+      nniInput.setAttribute('maxlength', '10');
+
+      // منع أي مستمع قديم يفرغ الحقل عند الكتابة، مع الإبقاء على الأرقام فقط
+      nniInput.addEventListener('beforeinput', (e) => {
+        if (e.data && /\D/.test(e.data)) {
+          e.preventDefault();
+        }
+      });
+
+      // إذا حاول كود قديم مسح القيمة فور الإدخال، أعد آخر قيمة رقمية صالحة
+      let lastValid = '';
+      nniInput.addEventListener('input', () => {
+        const cleaned = (nniInput.value || '').replace(/\D+/g, '').slice(0, 10);
+        if (cleaned !== nniInput.value) {
+          nniInput.value = cleaned;
+        }
+        if (cleaned) lastValid = cleaned;
+      });
+
+      nniInput.addEventListener('change', () => {
+        if (!nniInput.value && lastValid) {
+          nniInput.value = lastValid;
+        }
+      });
+    }
+
+    // السماح باختيار صورة البطاقة من المعرض أو الكاميرا
+    inputs
+      .filter((inp) => inp.type === 'file')
+      .forEach((fileInp) => {
+        fileInp.removeAttribute('capture');
+        fileInp.setAttribute('accept', 'image/*');
+      });
+  }
+
+  window.addEventListener('DOMContentLoaded', attachSafeWorkerHandlers);
+  window.addEventListener('load', attachSafeWorkerHandlers);
+  document.addEventListener('click', () => setTimeout(attachSafeWorkerHandlers, 100));
+})();
 </script></body>
 </html>
