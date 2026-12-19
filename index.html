@@ -1334,7 +1334,50 @@
       document.getElementById('adminLoginCard').classList.remove('hidden');
     }
 
-    function fillAdminSettingsForm() {
+    function parseFiniteNumber(val, fallback) {
+  if (val === null || val === undefined || val === '') return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function normalizeOrderDoc(d, docId) {
+  const data = d || {};
+  const validStatuses = ['pending_admin', 'approved', 'accepted', 'completed', 'rejected'];
+  const status = validStatuses.includes(data.status) ? data.status : 'pending_admin';
+  const serviceLabel =
+    String(data.serviceLabel || '').trim() ||
+    SERVICE_LABELS[data.serviceKey]?.ar ||
+    'طلب خدمة منزلية';
+
+  const fallbackFee = parseFiniteNumber(state?.settings?.appFee, 50);
+  const fallbackTaxRate = parseFiniteNumber(state?.settings?.workerTaxPercent, 7);
+
+  return {
+    ...data,
+    id: String(data.id || docId || '').trim(),
+    status,
+    serviceLabel,
+    familyName: String(data.familyName || '').trim() || 'غير محدد',
+    familyPhone: String(data.familyPhone || '').trim() || '—',
+    district: String(data.district || '').trim() || 'غير محدد',
+    appFee: parseFiniteNumber(data.appFee, fallbackFee),
+    workerTaxPercent: parseFiniteNumber(data.workerTaxPercent, fallbackTaxRate),
+    estimatedWorkerTax: parseFiniteNumber(data.estimatedWorkerTax, 0)
+  };
+}
+
+function statusBadge(status) {
+  const map = {
+    pending_admin: ['بانتظار موافقة الإدارة', 'b-pending'],
+    approved: ['معتمد من الإدارة', 'b-approved'],
+    accepted: ['مقبول من عامل', 'b-accepted'],
+    completed: ['مكتمل', 'b-done'],
+    rejected: ['مرفوض', 'b-rejected']
+  };
+  const key = Object.prototype.hasOwnProperty.call(map, status) ? status : 'pending_admin';
+  const [label, cls] = map[key];
+  return `<span class="badge ${cls}">${label}</span>`;
+}function fillAdminSettingsForm() {
       document.getElementById('cfgSadadPhone').value = state.settings.sadadPhone || '41847344';
       document.getElementById('cfgAppFee').value = state.settings.appFee ?? 50;
       document.getElementById('cfgWorkerTax').value = state.settings.workerTaxPercent ?? 7;
