@@ -1,15 +1,13 @@
 {
-  "name": "راحتي للخدمات",
-  "short_name": "راحتي",
-  "description": "منصة خدمات الأسر والعمال مع تحديد الموقع GPS وموافقة الإدارة",
-  "lang": "ar",
-  "dir": "rtl",
+  "name": "داري للنظافة والصيانة",
+  "short_name": "داري",
+  "description": "خدمات التنظيف والصيانة المنزلية والتجارية مع تتبع GPS وموافقة الإدارة",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#f8fafc",
   "theme_color": "#0f766e",
+  "lang": "ar",
+  "dir": "rtl",
   "icons": [
     {
       "src": "./icon-192.png",
