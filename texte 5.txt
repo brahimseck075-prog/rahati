@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="داري للنظافة والصيانة" />
+  <meta name="description" content="داري للنظافة والصيانة — تنظيف منازل، مطاعم، مكاتب وصيانة مع GPS وموافقة الإدارة" />
+  <title>داري للنظافة والصيانة</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #064e3b;
+      --primary-light: #f0fdfa;
+      --accent: #16a34a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 14px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(15, 118, 110, 0.18);
+      margin-bottom: 14px;
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 48px; height: 48px; border-radius: 14px; object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.35); background: #064e3b;
+    }
+    .brand-title { font-size: 1.25rem; font-weight: 800; margin: 0; }
+    .brand-sub { font-size: 0.82rem; opacity: 0.92; margin-top: 2px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+    .dot.offline { background: #fbbf24; }
+
+    .welcome-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+      border: 1px solid #99f6e4;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 20px rgba(15, 118, 110, 0.08);
+    }
+    .welcome-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .welcome-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+
+    .tab-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.2);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 11px; }
+    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; color: #1e293b; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 9px; }
+
+    .map-box { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #e2e8f0; margin-top: 8px; }
+    #gpsMap { width: 100%; height: 280px; }
+    .map-toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #f8fafc; border-top: 1px solid var(--border); align-items: center; }
+    .gps-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 0.82rem; }
+    .accuracy-chip { padding: 2px 8px; border-radius: 999px; font-weight: 700; background: #dcfce7; color: #166534; }
+    .accuracy-chip.warn { background: #fef3c7; color: #92400e; }
+
+    .sadad-banner {
+      background: var(--primary-light);
+      border: 1px solid #99f6e4;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sadad-num { font-size: 1.12rem; font-weight: 800; color: var(--primary-dark); }
+    .summary-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 0.88rem; }
+    .summary-row { display: flex; justify-content: space-between; padding: 4px 0; }
+
+    .auth-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .auth-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .auth-mode-btn { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-family: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+    .auth-mode-btn.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+
+    .account-banner { border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.85rem; border: 1px solid var(--border); background: #f8fafc; }
+
+    .id-upload-box { margin: 12px 0; padding: 12px; border: 1px dashed var(--primary); border-radius: 12px; background: #f8fafc; }
+    .file-input-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+    #workerIdPreview { display: none; max-width: 100%; max-height: 180px; object-fit: contain; border-radius: 8px; border: 1px solid #cbd5e1; margin-top: 8px; }
+
+    .order-item { border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px; background: #fff; }
+    .order-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-approved { background: #dcfce7; color: #166534; }
+    .b-accepted { background: #dbeafe; color: #1e40af; }
+    .b-done { background: #e0f2fe; color: #075985; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; font-size: 0.84rem; color: #334155; margin-bottom: 8px; }
+    .stat-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 1.2rem; font-weight: 800; color: var(--primary-dark); margin-top: 2px; }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+      z-index: 900;
+    }
+    .bottom-dock-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .footer-link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .footer-link-btn:hover { color: var(--primary-dark); }
+
+    .toast {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      z-index: 9999;
+      opacity: 0;
+      transition: 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- الشريط العلوي -->
+    <header class="topbar">
+      <div class="brand-row">
+        <img src="./icon-192.png" alt="داري" class="brand-logo" onerror="this.style.display='none'" />
+        <div>
+          <h1 class="brand-title" id="ui_title">داري للنظافة والصيانة</h1>
+          <div class="brand-sub" id="ui_subtitle">تنظيف منازل، مطاعم، مكاتب وصيانة • GPS • موافقة الإدارة أولاً</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-dot" id="syncBadge">
+          <span class="dot offline" id="syncDot"></span>
+          <span id="syncText">غير متصل</span>
+        </span>
+        <button type="button" class="pill-btn" onclick="toggleLang()">EN / FR / عربي</button>
+      </div>
+    </header>
+
+    <!-- شاشة ترحيب نظيفة -->
+    <section class="welcome-card" id="welcomeBanner">
+      <div class="welcome-top">
+        <div>
+          <strong style="font-size:1.08rem;color:var(--primary-dark);">أهلاً بك في داري للنظافة والصيانة</strong>
+          <div class="muted">خدمة منظمة مع تحديد موقع دقيق عبر GPS ومراجعة قبل التنفيذ.</div>
+        </div>
+        <button type="button" class="footer-link-btn" onclick="dismissWelcome()">إخفاء</button>
+      </div>
+      <div class="welcome-actions">
+        <button type="button" class="btn btn-primary" onclick="startFromWelcome('family')">اطلب خدمة الآن</button>
+        <button type="button" class="btn btn-secondary" onclick="startFromWelcome('worker')">انضم كعامل</button>
+      </div>
+    </section>
+
+    <!-- تبويبات الزبون والعامل -->
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tabFamilyBtn" onclick="switchTab('family')">العميل</button>
+      <button type="button" class="tab-btn" id="tabWorkerBtn" onclick="switchTab('worker')">العامل</button>
+    </nav>
+
+    <!-- تنبيه وضع الصيانة -->
+    <div class="card hidden" id="maintenanceBanner" style="border-color:#fca5a5;background:#fef2f2;">
+      <strong style="color:#991b1b;">التطبيق في وضع الصيانة حالياً.</strong>
+      <span class="muted">يمكن للإدارة استئناف التشغيل في أي وقت.</span>
+    </div>
+
+    <!-- قسم العميل -->
+    <section id="sectionFamily">
+      <div class="card">
+        <h2 class="card-title">
+          <span>طلب خدمة جديدة للعميل</span>
+          <span class="badge b-pending">بانتظار موافقة الإدارة</span>
+        </h2>
+
+        <div class="auth-box" id="familyAuthBox">
+          <div id="familySessionBar" class="account-banner hidden"></div>
+          <div id="familyAuthForms">
+            <div class="auth-mode-tabs">
+              <button type="button" class="auth-mode-btn active" id="famModeLoginBtn" onclick="setAuthMode('family','login')">تسجيل دخول العميل</button>
+              <button type="button" class="auth-mode-btn" id="famModeRegisterBtn" onclick="setAuthMode('family','register')">إنشاء حساب عميل جديد</button>
+            </div>
+            <div class="grid-3">
+              <div class="field" id="famAuthNameField" style="display:none;">
+                <label for="famAuthName">اسم العميل *</label>
+                <input type="text" id="famAuthName" placeholder="مثال: سيدي محمد" />
+              </div>
+              <div class="field">
+                <label for="famAuthPhone">رقم الهاتف (8 أرقام) *</label>
+                <input type="tel" id="famAuthPhone" placeholder="مثال: 36XXXXXX" />
+              </div>
+              <div class="field">
+                <label for="famAuthPass">كلمة المرور *</label>
+                <input type="password" id="famAuthPass" placeholder="كلمة المرور" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="famAuthSubmitBtn" onclick="submitAccountAuth('family')">دخول الحساب</button>
+          </div>
+        </div>
+
+        <div class="sadad-banner">
+          <div>
+            <div class="muted">رقم الدفع عبر سداد / واتساب المالك:</div>
+            <div class="sadad-num" id="sadadDisplay">41847344</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copySadad()">نسخ الرقم</button>
+            <a class="btn btn-success btn-sm" id="whatsappLink" href="https://wa.me/22241847344" target="_blank" rel="noopener">واتساب</a>
+          </div>
+        </div>
+
+        <form id="familyOrderForm" onsubmit="submitFamilyOrder(event)">
+          <input type="hidden" id="famName" />
+          <input type="hidden" id="famPhone" />
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="serviceType">نوع الخدمة المطلوبة *</label>
+              <select id="serviceType" onchange="updateFinancialPreview()">
+                <option value="cleaning">تنظيف منزلي شامل</option>
+                <option value="cleaning_restaurant">تنظيف المطاعم</option>
+                <option value="cleaning_office">تنظيف المكاتب والشركات</option>
+                <option value="cleaning_postconstruction">تنظيف بعد البناء / الأشغال</option>
+                <option value="maintenance">صيانة منزلية عامة</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="famSchedule">تاريخ ووقت الخدمة المطلوبة</label>
+              <input type="datetime-local" id="famSchedule" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="famDistrict">الحي / المنطقة *</label>
+              <input type="text" id="famDistrict" required placeholder="مثال: تفرغ زينه، لكصر، عرفات..." />
+            </div>
+            <div class="field">
+              <label for="paymentRef">مرجع عملية سداد (اختياري)</label>
+              <input type="text" id="paymentRef" placeholder="مثال: SAD-98412" />
+            </div>
+          </div>
+
+          <!-- خريطة GPS متقدمة -->
+          <div class="field">
+            <label>تحديد الموقع الجغرافي عبر GPS والخريطة</label>
+            <div class="map-box">
+              <div id="gpsMap"></div>
+              <div class="map-toolbar">
+                <button type="button" class="btn btn-primary btn-sm" onclick="locateUserGPS()">موقعي الحالي (GPS)</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleMapLayer()">القمر الصناعي</button>
+                <input type="text" id="mapSearchInput" placeholder="ابحث عن حي أو معلم..." style="flex:1;min-width:150px;padding:6px 10px;font-size:0.82rem;" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="searchPlace()">بحث</button>
+              </div>
+            </div>
+            <div class="gps-meta">
+              <span class="muted" id="coordsText">الإحداثيات: غير محددة بعد</span>
+              <span class="accuracy-chip hidden" id="accuracyBadge">الدقة: —</span>
+            </div>
+            <div id="externalMapLinks" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"></div>
+            <input type="hidden" id="latInput" />
+            <input type="hidden" id="lngInput" />
+            <input type="hidden" id="accInput" />
+          </div>
+
+          <div class="field">
+            <label for="orderNotes">ملاحظات إضافية للطلب</label>
+            <textarea id="orderNotes" rows="2" placeholder="الوقت المناسب، عدد الساعات، أو تفاصيل إضافية..."></textarea>
+          </div>
+
+          <div class="summary-box" id="financialSummary">
+            <div class="summary-row">
+              <span>رسم الخدمة لمالك التطبيق:</span>
+              <strong id="appFeeView">50 MRU</strong>
+            </div>
+            <div class="summary-row">
+              <span>نسبة ربح المنصة من قيمة الخدمة:</span>
+              <strong id="workerTaxView">5%</strong>
+            </div>
+            <div class="muted" style="margin-top:4px;">يُعرض الطلب للعمال فقط بعد مراجعة وموافقة الإدارة وتحديد قيمة الخدمة.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">إرسال الطلب للمراجعة والموافقة</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">
+          <span>متابعة طلبات العميل</span>
+          <span class="muted" id="familyOrdersCount">0 طلب</span>
+        </h3>
+        <div id="familyOrdersList"></div>
+      </div>
+    </section>
+
+    <!-- قسم العامل -->
+    <section id="sectionWorker" class="hidden">
+      <div class="card">
+        <h2 class="card-title">حساب وملف العامل</h2>
+
+        <div class="auth-box" id="workerAuthBox">
+          <div id="workerSessionBar" class="account-banner hidden"></div>
+          <div id="workerAuthForms">
+            <div class="auth-mode-tabs">
+              <button type="button" class="auth-mode-btn active" id="wrkModeLoginBtn" onclick="setAuthMode('worker','login')">تسجيل دخول العامل</button>
+              <button type="button" class="auth-mode-btn" id="wrkModeRegisterBtn" onclick="setAuthMode('worker','register')">إنشاء حساب عامل جديد</button>
+            </div>
+            <div class="grid-3">
+              <div class="field" id="wrkAuthNameField" style="display:none;">
+                <label for="wrkAuthName">اسم العامل / العاملة *</label>
+                <input type="text" id="wrkAuthName" placeholder="الاسم الكامل" />
+              </div>
+              <div class="field">
+                <label for="wrkAuthPhone">رقم الهاتف (8 أرقام) *</label>
+                <input type="tel" id="wrkAuthPhone" placeholder="مثال: 22XXXXXX" />
+              </div>
+              <div class="field">
+                <label for="wrkAuthPass">كلمة المرور *</label>
+                <input type="password" id="wrkAuthPass" placeholder="كلمة المرور" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="wrkAuthSubmitBtn" onclick="submitAccountAuth('worker')">دخول الحساب</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="workerName" />
+        <input type="hidden" id="workerPhone" />
+        <div class="field">
+          <label for="workerNni">الرقم الوطني للعامل (NNI - 10 أرقام) *</label>
+          <input type="text" id="workerNni" inputmode="numeric" maxlength="10" placeholder="10 أرقام" />
+        </div>
+
+        <div class="id-upload-box">
+          <label>صورة بطاقة التعريف الوطنية للعامل *</label>
+          <input type="file" id="workerIdFile" accept="image/*" class="file-input-hidden" />
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('workerIdFile').click()">اختر صورة البطاقة</button>
+            <span class="muted" id="workerIdStatus">لم يتم اختيار صورة بعد</span>
+          </div>
+          <img id="workerIdPreview" alt="معاينة بطاقة التعريف" />
+        </div>
+
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="saveWorkerProfile()">حفظ بيانات العامل</button>
+      </div>
+
+      <div class="card" id="liveTrackingCard">
+        <div class="card-title">
+          <span>مشاركة الموقع الحي أثناء الطلب المقبول</span>
+          <span class="badge b-accepted" id="trackingStatusBadge">متوقف</span>
+        </div>
+        <div class="muted" id="trackingHint" style="margin-bottom:8px;">يعمل التتبع فقط عند وجود طلب مقبول قيد التنفيذ، ويتوقف تلقائياً عند الإتمام أو الخروج.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-success btn-sm" id="startTrackingBtn" onclick="startLiveTracking()">بدء مشاركة موقعي</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="stopTrackingBtn" onclick="stopLiveTracking()">إيقاف المشاركة</button>
+        </div>
+      </div>
+
+      <div class="card" id="availableOrdersCard">
+        <h3 class="card-title">
+          <span>الطلبات المعتمدة من الإدارة (المتاحة للقبول)</span>
+          <span class="muted" id="availableOrdersCount">0 طلب</span>
+        </h3>
+        <div id="availableOrdersList"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><span>طلباتي المقبولة والمنجزة</span></h3>
+        <div id="myWorkerOrdersList"></div>
+      </div>
+    </section>
+
+    <!-- قسم الإدارة -->
+    <section id="sectionAdmin" class="hidden">
+      <div class="card" id="adminLoginCard">
+        <h2 class="card-title">دخول لوحة الإدارة</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="adminEmailInput">البريد الإلكتروني للإدارة</label>
+            <input type="email" id="adminEmailInput" autocomplete="username" placeholder="admin@example.com" />
+          </div>
+          <div class="field">
+            <label for="adminPasswordInput">كلمة المرور</label>
+            <input type="password" id="adminPasswordInput" autocomplete="current-password" placeholder="كلمة مرور الإدارة" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">دخول الإدارة</button>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>نظرة عامة ومستحقات المنصة</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="logoutAdmin()">خروج</button>
+          </div>
+          <div class="grid-3">
+            <div class="stat-card">
+              <div class="stat-label" id="statAppFeesLabel">رسوم التطبيق المقدرة</div>
+              <div class="stat-val" id="statAppFees">0 MRU</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">عمولة المنصة المحصّلة فعلياً</div>
+              <div class="stat-val" id="statWorkerTax" style="color:var(--success);">0 MRU</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">حسابات قيد المراجعة</div>
+              <div class="stat-val" id="statPendingAccounts">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="profitCenterCard">
+          <div class="card-title">
+            <span>مركز الأرباح وسجل التحصيل</span>
+            <span class="badge b-approved" id="profitRateLabel">5%</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="stat-card">
+              <div class="stat-label">أرباح قيد التحصيل</div>
+              <div class="stat-val" id="ledgerPendingTotal" style="color:var(--warning);">0 MRU</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">إجمالي الأرباح المحصّلة</div>
+              <div class="stat-val" id="ledgerCollectedTotal" style="color:var(--success);">0 MRU</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">عدد العمليات المالية</div>
+              <div class="stat-val" id="ledgerCount">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">إجمالي قيمة الخدمات</div>
+              <div class="stat-val" id="ledgerGrossTotal">0 MRU</div>
+            </div>
+          </div>
+          <div id="ledgerList"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">
+            <span>مراجعة وإدارة حسابات العملاء والعمال</span>
+            <select id="adminAccountFilter" onchange="renderAdminAccounts()" style="max-width:190px;padding:6px 10px;font-size:0.82rem;">
+              <option value="all">كل الحسابات</option>
+              <option value="pending_review">قيد المراجعة</option>
+              <option value="active">مفعّلة</option>
+              <option value="suspended">معلّقة</option>
+              <option value="rejected">مرفوضة</option>
+            </select>
+          </h3>
+          <div id="adminAccountsList"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">إعدادات المنصة والربط</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfgSadadPhone">رقم سداد / واتساب المالك</label>
+              <input type="text" id="cfgSadadPhone" />
+            </div>
+            <div class="field">
+              <label for="cfgAppFee">رسم التطبيق على العميل (MRU)</label>
+              <input type="number" id="cfgAppFee" min="0" step="1" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfgWorkerTax">نسبة عمولة المنصة من قيمة الخدمة (%)</label>
+              <input type="number" id="cfgWorkerTax" min="0" max="100" step="0.5" />
+            </div>
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="cfgMaintenance" style="width:auto;" />
+              <span>تفعيل وضع الصيانة للتطبيق</span>
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminSettings()">حفظ الإعدادات</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="testFirestoreSync()">اختبار المزامنة</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">
+            <span>إدارة طلبات العملاء</span>
+            <input type="text" id="adminSearch" oninput="renderAll()" placeholder="بحث بالاسم أو الحي..." style="max-width:240px;padding:6px 10px;font-size:0.82rem;" />
+          </h3>
+          <div id="adminOrdersList"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">إدارة العمال المسجلين</h3>
+          <div id="adminWorkersList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- شريط سفلي للتثبيت والوصول الإداري -->
+  <footer class="bottom-dock">
+    <div class="bottom-dock-inner">
+      <button type="button" class="btn btn-secondary btn-sm" id="installBtn" onclick="installPWA()">تثبيت التطبيق</button>
+      <button type="button" class="footer-link-btn" onclick="switchTab('admin')">الإدارة</button>
+    </div>
+  </footer>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script>
+    const STORAGE_KEY = 'rahati_services_v5_state';
+    const LEGACY_STORAGE_KEYS = ['rahati_services_v3_state', 'rahati_services_v4_state'];
+    const LEDGER_COLLECTION = 'financeLedger';
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCWipqMmu6WYRCptP88uBOzmPsg8hcNdME",
+      authDomain: "rahati-services-e6e29.firebaseapp.com",
+      projectId: "rahati-services-e6e29",
+      storageBucket: "rahati-services-e6e29.firebasestorage.app",
+      messagingSenderId: "825668265566",
+      appId: "1:825668265566:web:c38623c316b53d371df6cf"
+    };
+
+    const DEFAULT_STATE = {
+      lang: 'ar',
+      welcomeDismissed: false,
+      settings: { sadadPhone: '41847344', appFee: 50, workerTaxPercent: 5, maintenance: false, updatedAt: 0 },
+      accounts: [],
+      workerProfile: { name: '', phone: '', nni: '', idCardImage: '' },
+      workers: [],
+      orders: []
+    };
+
+    const SERVICE_LABELS = {
+      cleaning: { ar: 'تنظيف منزلي شامل', base: 2000 },
+      cleaning_restaurant: { ar: 'تنظيف المطاعم', base: 2000 },
+      cleaning_office: { ar: 'تنظيف المكاتب والشركات', base: 2000 },
+      cleaning_postconstruction: { ar: 'تنظيف بعد البناء / الأشغال', base: 2000 },
+      maintenance: { ar: 'صيانة منزلية عامة', base: 2000 }
+    };
+
+    let state = loadState();
+    let authModes = { family: 'login', worker: 'login' };
+    let isAdminLoggedIn = false;
+    let deferredInstallPrompt = null;
+    let mapInstance = null, mapMarker = null, coverageCircle = null, streetLayer = null, satelliteLayer = null, isSatellite = false;
+    let tempWorkerIdImage = state.workerProfile.idCardImage || '';
+    let firestoreDb = null, firestoreReady = false, auth = null, authUser = null, myAccount = null;
+    let roleUnsubs = [], adminUnsubs = [], unsubAccount = null, unsubSettings = null;
+    let workerOrderParts = { approved: [], mine: [] };
+    let financeLedgerCache = [];
+    let trackingWatchId = null, lastTrackingPushAt = 0, activeTrackingOrderId = null;
+
+    function cloneDefaultState() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+
+    function loadState() {
+      const def = cloneDefaultState();
+      try {
+        LEGACY_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        const settings = { ...def.settings, ...(parsed.settings || {}) };
+        delete settings.adminPin; delete settings.firebaseUrl;
+        return { ...def, lang: parsed.lang || def.lang, welcomeDismissed: Boolean(parsed.welcomeDismissed), settings };
+      } catch (e) { return def; }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ lang: state.lang, welcomeDismissed: state.welcomeDismissed, settings: state.settings }));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg; box.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => box.classList.remove('show'), 3000);
+    }
+
+    function dismissWelcome() { state.welcomeDismissed = true; saveLocalState(); renderWelcome(); }
+    function startFromWelcome(tab) { dismissWelcome(); switchTab(tab); }
+    function renderWelcome() { document.getElementById('welcomeBanner').classList.toggle('hidden', Boolean(state.welcomeDismissed)); }
+
+    function normalizeMrtPhone(raw) {
+      const d = String(raw || '').replace(/\D/g, '');
+      if (d.startsWith('00222') && d.length >= 13) return d.slice(5, 13);
+      if (d.startsWith('222') && d.length >= 11) return d.slice(3, 11);
+      return d.slice(0, 8);
+    }
+
+    function isValidNni(nni) { return /^\d{10}$/.test(String(nni || '').trim()); }
+    function parseFiniteNumber(v, f) { const n = Number(v); return (v === null || v === undefined || v === '' || !Number.isFinite(n)) ? f : n; }
+    function getPlatformFeePercent() { return Math.min(100, Math.max(0, parseFiniteNumber(state?.settings?.platformFeePercent ?? state?.settings?.workerTaxPercent ?? 5, 5))); }
+
+    function computeCommission(grossAmount, ratePercent = getPlatformFeePercent()) {
+      const gross = Math.max(0, parseFiniteNumber(grossAmount, 0));
+      const rate = Math.min(100, Math.max(0, parseFiniteNumber(ratePercent, 5)));
+      const commissionAmount = Math.round(gross * (rate / 100));
+      return { grossAmount: gross, commissionRate: rate, commissionAmount, workerNetAmount: Math.max(0, gross - commissionAmount) };
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const toRad = (x) => (x * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistance(km) {
+      if (!Number.isFinite(km)) return '';
+      return km < 1 ? `${Math.round(km * 1000)} م` : `${km.toFixed(1)} كم`;
+    }
+
+    function buildMapLinks(lat, lng) {
+      const q = `${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+      return `<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${q}">Google Maps</a>
+              <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://maps.apple.com/?q=${q}">Apple Maps</a>`;
+    }
+
+    function normalizeOrderDoc(d, docId) {
+      const data = d || {};
+      const valid = ['pending_admin', 'approved', 'accepted', 'completed', 'rejected'];
+      const status = valid.includes(data.status) ? data.status : 'pending_admin';
+      const fallbackFee = parseFiniteNumber(state?.settings?.appFee, 50);
+      const fallbackRate = getPlatformFeePercent();
+      const baseAmount = parseFiniteNumber(data.baseAmount, 0);
+      const calc = baseAmount > 0 ? computeCommission(baseAmount, parseFiniteNumber(data.workerTaxPercent ?? data.commissionRate, fallbackRate))
+        : { commissionAmount: parseFiniteNumber(data.commissionAmount ?? data.estimatedWorkerTax, 0), workerNetAmount: parseFiniteNumber(data.workerNetAmount ?? data.estimatedWorkerNet, 0) };
+      return {
+        ...data,
+        id: String(data.id || docId || '').trim(),
+        status,
+        serviceLabel: String(data.serviceLabel || '').trim() || SERVICE_LABELS[data.serviceKey]?.ar || 'طلب خدمة منزلية',
+        familyName: String(data.familyName || '').trim() || 'غير محدد',
+        familyPhone: String(data.familyPhone || '').trim() || '—',
+        district: String(data.district || '').trim() || 'غير محدد',
+        baseAmount,
+        appFee: parseFiniteNumber(data.appFee, fallbackFee),
+        workerTaxPercent: parseFiniteNumber(data.workerTaxPercent ?? data.commissionRate, fallbackRate),
+        commissionAmount: parseFiniteNumber(data.commissionAmount ?? data.estimatedWorkerTax, calc.commissionAmount),
+        estimatedWorkerTax: parseFiniteNumber(data.estimatedWorkerTax ?? data.commissionAmount, calc.commissionAmount),
+        workerNetAmount: parseFiniteNumber(data.workerNetAmount ?? data.estimatedWorkerNet, calc.workerNetAmount)
+      };
+    }
+
+    function phoneToEmail(role, phone) { return `${role === 'worker' ? 'w' : 'f'}${phone}@users.rahati-services.app`; }
+
+    function authErrorMessage(err) {
+      const map = {
+        'auth/email-already-in-use': 'هذا الرقم مسجل مسبقاً في هذا القسم، استخدم تسجيل الدخول',
+        'auth/weak-password': 'كلمة المرور ضعيفة، استخدم 6 أحرف/أرقام على الأقل',
+        'auth/invalid-credential': 'رقم الهاتف أو كلمة المرور غير صحيحة',
+        'auth/too-many-requests': 'محاولات كثيرة، حاول لاحقاً',
+        'auth/network-request-failed': 'تعذر الاتصال بالشبكة'
+      };
+      return map[(err && err.code) || ''] || 'تعذر إتمام العملية، حاول مجدداً';
+    }
+
+    function getCurrentAccount(role) { return (!authUser || !myAccount || myAccount.role !== role) ? null : myAccount; }
+
+    function accountStatusMeta(status) {
+      const map = { pending_review: ['قيد المراجعة', 'b-pending'], active: ['مفعّل', 'b-approved'], suspended: ['معلّق', 'b-rejected'], rejected: ['مرفوض', 'b-rejected'] };
+      return map[status] || ['قيد المراجعة', 'b-pending'];
+    }
+
+    function setAuthMode(role, mode) {
+      authModes[role] = mode;
+      const isReg = mode === 'register';
+      if (role === 'family') {
+        document.getElementById('famModeLoginBtn').classList.toggle('active', !isReg);
+        document.getElementById('famModeRegisterBtn').classList.toggle('active', isReg);
+        document.getElementById('famAuthNameField').style.display = isReg ? 'block' : 'none';
+        document.getElementById('famAuthSubmitBtn').textContent = isReg ? 'إنشاء حساب عميل (قيد المراجعة)' : 'دخول الحساب';
+      } else {
+        document.getElementById('wrkModeLoginBtn').classList.toggle('active', !isReg);
+        document.getElementById('wrkModeRegisterBtn').classList.toggle('active', isReg);
+        document.getElementById('wrkAuthNameField').style.display = isReg ? 'block' : 'none';
+        document.getElementById('wrkAuthSubmitBtn').textContent = isReg ? 'إنشاء حساب عامل (قيد المراجعة)' : 'دخول الحساب';
+      }
+    }
+
+    async function submitAccountAuth(role) {
+      if (!auth || !firestoreDb) return showToast('خدمة تسجيل الدخول غير متاحة حالياً');
+      const isReg = authModes[role] === 'register';
+      const name = (document.getElementById(role === 'family' ? 'famAuthName' : 'wrkAuthName').value || '').trim().slice(0, 80);
+      const phone = normalizeMrtPhone(document.getElementById(role === 'family' ? 'famAuthPhone' : 'wrkAuthPhone').value);
+      const passInput = document.getElementById(role === 'family' ? 'famAuthPass' : 'wrkAuthPass');
+      const pass = passInput.value;
+      if (phone.length < 8) return showToast('يرجى إدخال رقم هاتف صحيح من 8 أرقام');
+      if (pass.length < 6) return showToast('كلمة المرور يجب أن تكون 6 أحرف/أرقام على الأقل');
+      const email = phoneToEmail(role, phone);
+      if (isReg) {
+        if (!name) return showToast('يرجى إدخال الاسم الكامل');
+        let cred = null;
+        try { cred = await auth.createUserWithEmailAndPassword(email, pass); } catch (err) { return showToast(authErrorMessage(err)); }
+        const uid = cred.user.uid;
+        try {
+          await firestoreDb.collection('accounts').doc(uid).set({ id: uid, uid, role, name, phone, status: 'pending_review', createdAt: new Date().toISOString(), updatedAt: Date.now() });
+          passInput.value = '';
+          showToast('تم إنشاء الحساب وهو الآن قيد المراجعة لدى الإدارة');
+        } catch (err) {
+          try { await cred.user.delete(); } catch (_) {}
+          showToast('تعذر إنشاء ملف الحساب');
+        }
+        return;
+      }
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        passInput.value = '';
+        const snap = await firestoreDb.collection('accounts').doc(cred.user.uid).get();
+        if (!snap.exists) { await auth.signOut(); return showToast('لا يوجد ملف لهذا الحساب'); }
+        showToast('تم تسجيل الدخول');
+      } catch (err) { showToast(authErrorMessage(err)); }
+    }
+
+    function logoutAccountRole() { stopLiveTracking(); if (auth) auth.signOut(); showToast('تم تسجيل الخروج'); }
+
+    function renderAccountBars() {
+      ['family', 'worker'].forEach((role) => {
+        const bar = document.getElementById(role === 'family' ? 'familySessionBar' : 'workerSessionBar');
+        const forms = document.getElementById(role === 'family' ? 'familyAuthForms' : 'workerAuthForms');
+        const acc = getCurrentAccount(role);
+        if (!acc) { bar.classList.add('hidden'); forms.classList.remove('hidden'); return; }
+        const [label, cls] = accountStatusMeta(acc.status);
+        bar.classList.remove('hidden'); forms.classList.add('hidden');
+        bar.innerHTML = `<div><strong>${escapeHtml(acc.name)}</strong> • <span class="muted">${escapeHtml(acc.phone)}</span> <span class="badge ${cls}">${label}</span></div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="logoutAccountRole()">خروج</button>`;
+      });
+    }
+
+    function switchTab(tab) {
+      ['family', 'worker', 'admin'].forEach((t) => {
+        document.getElementById('section' + capitalize(t)).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab' + capitalize(t) + 'Btn');
+        if (btn) btn.classList.toggle('active', t === tab);
+      });
+      if (tab === 'family') { initMapSafe(); setTimeout(() => mapInstance && mapInstance.invalidateSize(), 120); }
+    }
+    function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    function toggleLang() {
+      const order = ['ar', 'fr', 'en'];
+      state.lang = order[(order.indexOf(state.lang) + 1) % order.length];
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      saveLocalState(); applyLangLabels();
+    }
+
+    function applyLangLabels() {
+      const t = document.getElementById('ui_title'), s = document.getElementById('ui_subtitle');
+      if (state.lang === 'fr') { t.textContent = 'Dari Nettoyage & Maintenance'; s.textContent = 'Maisons, restaurants, bureaux & maintenance • GPS'; }
+      else if (state.lang === 'en') { t.textContent = 'Dari Cleaning & Maintenance'; s.textContent = 'Homes, restaurants, offices & maintenance • GPS'; }
+      else { t.textContent = 'داري للنظافة والصيانة'; s.textContent = 'تنظيف منازل، مطاعم، مكاتب وصيانة • GPS • موافقة الإدارة أولاً'; }
+    }
+
+    function initMapSafe() {
+      if (mapInstance || typeof L === 'undefined') return;
+      try {
+        mapInstance = L.map('gpsMap', { center: [18.0735, -15.9582], zoom: 13 });
+        streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' });
+        satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '&copy; Esri' });
+        streetLayer.addTo(mapInstance);
+        mapInstance.on('click', (e) => setMapLocation(e.latlng.lat, e.latlng.lng, null, true));
+      } catch (e) {}
+    }
+
+    function toggleMapLayer() {
+      if (!mapInstance) return initMapSafe();
+      if (isSatellite) { mapInstance.removeLayer(satelliteLayer); streetLayer.addTo(mapInstance); isSatellite = false; }
+      else { mapInstance.removeLayer(streetLayer); satelliteLayer.addTo(mapInstance); isSatellite = true; }
+    }
+
+    function setMapLocation(lat, lng, accuracy = null, doReverseGeocode = false) {
+      const latF = Number(lat).toFixed(6), lngF = Number(lng).toFixed(6);
+      const acc = accuracy !== null && Number.isFinite(Number(accuracy)) ? Math.round(Number(accuracy)) : null;
+      document.getElementById('latInput').value = latF;
+      document.getElementById('lngInput').value = lngF;
+      document.getElementById('accInput').value = acc ?? '';
+      document.getElementById('coordsText').textContent = `الإحداثيات: ${latF}, ${lngF}`;
+
+      const badge = document.getElementById('accuracyBadge');
+      if (acc !== null) {
+        badge.classList.remove('hidden');
+        badge.classList.toggle('warn', acc > 100);
+        badge.textContent = `الدقة: ±${acc} م`;
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const links = document.getElementById('externalMapLinks');
+      links.classList.remove('hidden');
+      links.innerHTML = buildMapLinks(latF, lngF);
+
+      if (mapInstance && typeof L !== 'undefined') {
+        const radius = Math.min(250, Math.max(35, acc || 60));
+        if (!mapMarker) {
+          mapMarker = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+          mapMarker.on('dragend', () => { const p = mapMarker.getLatLng(); setMapLocation(p.lat, p.lng, null, true); });
+        } else mapMarker.setLatLng([lat, lng]);
+        if (!coverageCircle) {
+          coverageCircle = L.circle([lat, lng], { radius, color: '#0f766e', fillColor: '#0f766e', fillOpacity: 0.14 }).addTo(mapInstance);
+        } else {
+          coverageCircle.setLatLng([lat, lng]).setRadius(radius);
+        }
+        mapInstance.setView([lat, lng], 15);
+      }
+      if (doReverseGeocode) reverseGeocode(latF, lngF);
+    }
+
+    async function reverseGeocode(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ar`);
+        if (!res.ok) return;
+        const addr = (await res.json()).address || {};
+        const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || addr.city || '';
+        const inp = document.getElementById('famDistrict');
+        if (area && inp && !inp.value.trim()) inp.value = area;
+      } catch (e) {}
+    }
+
+    function locateUserGPS() {
+      initMapSafe();
+      if (!navigator.geolocation) return showToast('المتصفح لا يدعم GPS');
+      showToast('جاري تحديد موقعك بدقة عالية...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { setMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true); showToast(`تم تحديد الموقع (±${Math.round(pos.coords.accuracy)} م)`); },
+        () => showToast('تعذر الوصول إلى GPS، يمكنك النقر على الخريطة'),
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    async function searchPlace() {
+      initMapSafe();
+      const q = document.getElementById('mapSearchInput').value.trim();
+      if (!q) return showToast('أدخل اسم الحي أو المعلم');
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q + ' نواكشوط موريتانيا')}&accept-language=ar`);
+        const list = await res.json();
+        if (Array.isArray(list) && list.length) {
+          setMapLocation(parseFloat(list[0].lat), parseFloat(list[0].lon), null, false);
+          const inp = document.getElementById('famDistrict');
+          if (!inp.value.trim()) inp.value = q;
+        } else showToast('لم يتم العثور على النتيجة');
+      } catch (e) { showToast('تعذر إتمام البحث'); }
+    }
+
+    function startLiveTracking() {
+      const wrkAcc = getCurrentAccount('worker');
+      if (!wrkAcc || wrkAcc.status !== 'active' || !authUser) return showToast('يتطلب حساب عامل مفعّل');
+      const activeOrder = state.orders.find((o) => o.workerUid === authUser.uid && o.status === 'accepted');
+      if (!activeOrder) return showToast('لا يوجد طلب مقبول قيد التنفيذ حالياً');
+      if (!navigator.geolocation) return showToast('المتصفح لا يدعم التتبع الحي');
+
+      stopLiveTracking();
+      activeTrackingOrderId = activeOrder.id;
+      document.getElementById('trackingStatusBadge').textContent = 'مباشر';
+      trackingWatchId = navigator.geolocation.watchPosition(async (pos) => {
+        const now = Date.now();
+        if (now - lastTrackingPushAt < 10000 || !firestoreDb || !activeTrackingOrderId) return;
+        lastTrackingPushAt = now;
+        try {
+          await firestoreDb.collection('demandes').doc(activeTrackingOrderId).update({
+            workerLat: Number(pos.coords.latitude.toFixed(6)),
+            workerLng: Number(pos.coords.longitude.toFixed(6)),
+            workerAccuracy: Math.round(pos.coords.accuracy || 0),
+            locationUpdatedAt: now
+          });
+        } catch (e) {}
+      }, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+      showToast('تم بدء مشاركة موقعك الحي للطلب #' + activeOrder.id);
+    }
+
+    function stopLiveTracking() {
+      if (trackingWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(trackingWatchId);
+      trackingWatchId = null; activeTrackingOrderId = null;
+      const badge = document.getElementById('trackingStatusBadge');
+      if (badge) badge.textContent = 'متوقف';
+    }
+
+    function updateFinancialPreview() {
+      const fee = parseFiniteNumber(state.settings.appFee, 50);
+      const rate = getPlatformFeePercent();
+      document.getElementById('appFeeView').textContent = `${fee} MRU`;
+      document.getElementById('workerTaxView').textContent = `${rate}%`;
+      document.getElementById('statAppFeesLabel').textContent = `رسوم التطبيق المقدرة (${fee} MRU/طلب)`;
+    }
+
+    function updateSadadHeader() {
+      const clean = normalizeMrtPhone(state.settings.sadadPhone) || '41847344';
+      document.getElementById('sadadDisplay').textContent = clean;
+      const wa = document.getElementById('whatsappLink');
+      if (wa) wa.href = `https://wa.me/222${clean}`;
+    }
+
+    function copySadad() {
+      const phone = normalizeMrtPhone(state.settings.sadadPhone) || '41847344';
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(phone).then(() => showToast('تم نسخ الرقم: ' + phone));
+      else showToast('الرقم: ' + phone);
+    }
+
+    async function submitFamilyOrder(e) {
+      e.preventDefault();
+      if (state.settings.maintenance) return showToast('التطبيق في وضع الصيانة');
+      const famAcc = getCurrentAccount('family');
+      if (!famAcc) return showToast('يرجى تسجيل الدخول بحساب عميل أولاً');
+      if (famAcc.status !== 'active') return showToast('حساب العميل غير مفعّل');
+      const district = document.getElementById('famDistrict').value.trim();
+      if (!district) return showToast('يرجى تحديد الحي أو المنطقة');
+      const srv = SERVICE_LABELS[document.getElementById('serviceType').value] || SERVICE_LABELS.cleaning;
+      const order = {
+        id: 'ORD-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 90 + 10),
+        createdAt: new Date().toISOString(), updatedAt: Date.now(),
+        familyUid: authUser.uid, familyAccountId: famAcc.id,
+        familyName: famAcc.name, familyPhone: famAcc.phone,
+        serviceKey: document.getElementById('serviceType').value, serviceLabel: srv.ar,
+        schedule: document.getElementById('famSchedule').value || '',
+        appFee: parseFiniteNumber(state.settings.appFee, 50), workerTaxPercent: getPlatformFeePercent(),
+        district, paymentRef: document.getElementById('paymentRef').value.trim(),
+        notes: document.getElementById('orderNotes').value.trim(),
+        lat: document.getElementById('latInput').value || null,
+        lng: document.getElementById('lngInput').value || null,
+        gpsAccuracy: document.getElementById('accInput').value || null,
+        status: 'pending_admin', worker: null, workerUid: null
+      };
+      try {
+        await firestoreDb.collection('demandes').doc(order.id).set(order);
+        document.getElementById('familyOrderForm').reset();
+        document.getElementById('latInput').value = ''; document.getElementById('lngInput').value = ''; document.getElementById('accInput').value = '';
+        document.getElementById('coordsText').textContent = 'الإحداثيات: غير محددة بعد';
+        document.getElementById('accuracyBadge').classList.add('hidden');
+        document.getElementById('externalMapLinks').classList.add('hidden');
+        updateFinancialPreview();
+        showToast('تم إرسال الطلب للمراجعة');
+      } catch (err) { showToast('تعذر إرسال الطلب'); }
+    }
+
+    function compressIdCardToSafeBase64(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let maxW = 560, quality = 0.55, result = '';
+          for (let i = 0; i < 4; i++) {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            result = canvas.toDataURL('image/jpeg', quality);
+            if (result.length <= 300000) break;
+            maxW = Math.round(maxW * 0.75); quality = Math.max(0.3, quality - 0.1);
+          }
+          callback(result);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveWorkerProfile() {
+      const wrkAcc = getCurrentAccount('worker');
+      if (!wrkAcc || !['pending_review', 'active'].includes(wrkAcc.status)) return showToast('حساب العامل غير متاح');
+      if (wrkAcc.status === 'active' && state.workerProfile.nni) return showToast('بياناتك معتمدة بالفعل');
+      const nni = document.getElementById('workerNni').value.replace(/\D/g, '').slice(0, 10);
+      if (!isValidNni(nni)) return showToast('الرقم الوطني يجب أن يكون 10 أرقام');
+      if (!tempWorkerIdImage || tempWorkerIdImage.length > 450000) return showToast('يرجى إرفاق صورة بطاقة واضحة');
+      try {
+        await firestoreDb.collection('workers').doc(authUser.uid).set({
+          id: authUser.uid, uid: authUser.uid, accountId: authUser.uid,
+          name: wrkAcc.name, phone: wrkAcc.phone, nni, hasIdCard: true, idCardImage: tempWorkerIdImage, updatedAt: Date.now()
+        }, { merge: true });
+        state.workerProfile = { name: wrkAcc.name, phone: wrkAcc.phone, nni, idCardImage: tempWorkerIdImage };
+        renderAll();
+        showToast('تم حفظ بيانات العامل');
+      } catch (err) { showToast('تعذر حفظ البيانات'); }
+    }
+
+    async function acceptOrderAsWorker(orderId) {
+      const wrkAcc = getCurrentAccount('worker');
+      if (!wrkAcc || wrkAcc.status !== 'active') return showToast('حساب العامل غير مفعّل');
+      const wp = state.workerProfile;
+      if (!wp || !isValidNni(wp.nni)) return showToast('احفظ الرقم الوطني (10 أرقام) أولاً');
+      const orderRef = firestoreDb.collection('demandes').doc(orderId);
+      try {
+        await firestoreDb.runTransaction(async (tx) => {
+          const snap = await tx.get(orderRef);
+          if (!snap.exists) throw new Error('missing');
+          const d = snap.data() || {};
+          if (d.status !== 'approved' || d.workerUid) throw new Error('taken');
+          tx.update(orderRef, { status: 'accepted', workerUid: authUser.uid, worker: { uid: authUser.uid, name: wp.name, phone: wp.phone, acceptedAt: new Date().toISOString() }, updatedAt: Date.now() });
+        });
+        showToast('تم قبول الطلب بنجاح');
+      } catch (err) { showToast(err.message === 'taken' ? 'الطلب قُبل من عامل آخر' : 'تعذر قبول الطلب'); }
+    }
+
+    async function completeOrderAsWorker(orderId) {
+      const wrkAcc = getCurrentAccount('worker');
+      if (!wrkAcc || wrkAcc.status !== 'active') return;
+      const orderRef = firestoreDb.collection('demandes').doc(orderId);
+      try {
+        await firestoreDb.runTransaction(async (tx) => {
+          const snap = await tx.get(orderRef);
+          if (!snap.exists) throw new Error('missing');
+          const d = snap.data() || {};
+          if (d.workerUid !== authUser.uid || d.status !== 'accepted') throw new Error('invalid');
+          tx.update(orderRef, { status: 'completed', completedAt: new Date().toISOString(), updatedAt: Date.now() });
+        });
+        if (activeTrackingOrderId === orderId) stopLiveTracking();
+        showToast('تم تسجيل إنجاز الخدمة');
+      } catch (err) { showToast('تعذر تسجيل الإنجاز'); }
+    }
+
+    async function loginAdmin() {
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const pass = document.getElementById('adminPasswordInput').value;
+      if (!email || !pass) return showToast('أدخل البريد وكلمة المرور');
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        const snap = await firestoreDb.collection('admins').doc(cred.user.uid).get();
+        if (!snap.exists) { await auth.signOut(); return showToast('ليس حساب إدارة'); }
+        document.getElementById('adminPasswordInput').value = '';
+        showToast('مرحباً بك في الإدارة');
+      } catch (err) { showToast(authErrorMessage(err)); }
+    }
+    function logoutAdmin() { if (auth) auth.signOut(); }
+
+    function statusBadge(status) {
+      const map = { pending_admin: ['قيد المراجعة', 'b-pending'], approved: ['معتمد', 'b-approved'], accepted: ['قيد التنفيذ', 'b-accepted'], completed: ['مكتمل', 'b-done'], rejected: ['مرفوض', 'b-rejected'] };
+      const [label, cls] = map[status] || ['قيد المراجعة', 'b-pending'];
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    function fillAdminSettingsForm() {
+      document.getElementById('cfgSadadPhone').value = state.settings.sadadPhone || '41847344';
+      document.getElementById('cfgAppFee').value = state.settings.appFee ?? 50;
+      document.getElementById('cfgWorkerTax').value = getPlatformFeePercent();
+      document.getElementById('cfgMaintenance').checked = Boolean(state.settings.maintenance);
+    }
+
+    async function saveAdminSettings() {
+      if (!isAdminLoggedIn) return;
+      const phone = normalizeMrtPhone(document.getElementById('cfgSadadPhone').value);
+      if (phone.length < 8) return showToast('رقم هاتف غير صحيح');
+      const rate = Math.min(100, Math.max(0, Number(document.getElementById('cfgWorkerTax').value || 0)));
+      const next = { sadadPhone: phone, appFee: Math.max(0, Number(document.getElementById('cfgAppFee').value || 0)), workerTaxPercent: rate, platformFeePercent: rate, maintenance: document.getElementById('cfgMaintenance').checked, updatedAt: Date.now() };
+      const ok = await saveSettingsFirestore(next);
+      if (!ok) return showToast('تعذر حفظ الإعدادات على الخادم');
+      state.settings = next; saveLocalState(); updateSadadHeader(); updateFinancialPreview(); renderAll();
+      showToast('تم حفظ الإعدادات');
+    }
+
+    async function setAccountStatusAdmin(accountId, newStatus) {
+      if (!isAdminLoggedIn || !firestoreDb) return;
+      const acc = state.accounts.find((a) => a.id === accountId);
+      if (!acc) return;
+      try {
+        const batch = firestoreDb.batch(), now = Date.now();
+        batch.update(firestoreDb.collection('accounts').doc(accountId), { status: newStatus, updatedAt: now });
+        if (acc.role === 'worker' && state.workers.some((w) => w.id === accountId)) {
+          batch.update(firestoreDb.collection('workers').doc(accountId), { status: newStatus === 'active' ? 'active' : 'suspended', updatedAt: now });
+        }
+        await batch.commit();
+        showToast('تم تحديث حالة الحساب');
+      } catch (err) { showToast('تعذر التحديث'); }
+    }
+
+    async function approveOrderAdmin(orderId) {
+      if (!isAdminLoggedIn) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order || order.status !== 'pending_admin') return;
+      const suggested = Number(order.baseAmount) > 0 ? String(order.baseAmount) : String(SERVICE_LABELS[order.serviceKey]?.base || 2000);
+      const input = prompt('أدخل قيمة الخدمة (MRU):', suggested);
+      if (input === null) return;
+      const baseAmount = Number(String(input).replace(/[^\d.]/g, ''));
+      if (!Number.isFinite(baseAmount) || baseAmount <= 0) return showToast('مبلغ غير صحيح');
+      const calc = computeCommission(baseAmount), approvedAt = Date.now();
+      const orderRef = firestoreDb.collection('demandes').doc(orderId);
+      const ledgerRef = firestoreDb.collection(LEDGER_COLLECTION).doc(orderId);
+      try {
+        await firestoreDb.runTransaction(async (tx) => {
+          const snap = await tx.get(orderRef);
+          const lSnap = await tx.get(ledgerRef);
+          if (!snap.exists || (snap.data() || {}).status !== 'pending_admin') throw new Error('not-pending');
+          const cur = snap.data() || {};
+          tx.set(orderRef, { ...cur, id: orderId, status: 'approved', appFee: parseFiniteNumber(state.settings.appFee, 50), baseAmount: calc.grossAmount, commissionRate: calc.commissionRate, workerTaxPercent: calc.commissionRate, commissionAmount: calc.commissionAmount, estimatedWorkerTax: calc.commissionAmount, workerNetAmount: calc.workerNetAmount, approvedAt, updatedAt: approvedAt }, { merge: true });
+          if (!lSnap.exists) {
+            tx.set(ledgerRef, { orderId, familyName: cur.familyName || 'غير محدد', familyPhone: cur.familyPhone || '—', district: cur.district || 'غير محدد', serviceKey: cur.serviceKey || '', grossAmount: calc.grossAmount, commissionRate: calc.commissionRate, commissionAmount: calc.commissionAmount, workerNetAmount: calc.workerNetAmount, status: 'pending_collection', createdAt: approvedAt, collectedAt: null });
+          }
+        });
+        showToast('تم اعتماد الطلب وتسجيل العمولة');
+      } catch (err) { showToast('تعذر اعتماد الطلب'); }
+    }
+
+    async function confirmLedgerCollection(orderId) {
+      if (!isAdminLoggedIn) return;
+      try {
+        await firestoreDb.collection(LEDGER_COLLECTION).doc(orderId).update({ status: 'collected', collectedAt: Date.now() });
+        showToast('تم تأكيد التحصيل');
+      } catch (err) { showToast('تعذر التأكيد'); }
+    }
+
+    async function rejectOrderAdmin(orderId) {
+      if (!isAdminLoggedIn) return;
+      try { await firestoreDb.collection('demandes').doc(orderId).update({ status: 'rejected', updatedAt: Date.now() }); showToast('تم رفض الطلب'); } catch (err) {}
+    }
+
+    async function deleteOrderAdmin(orderId) {
+      if (!isAdminLoggedIn || !confirm('حذف الطلب نهائياً؟')) return;
+      await deleteOrderFirestore(orderId);
+      showToast('تم حذف الطلب');
+    }
+
+    function workerAccountStatus(w) { const acc = state.accounts.find((a) => a.id === w.id); return (acc && acc.status) || w.status || 'pending_review'; }
+
+    async function toggleWorkerStatus(workerId) {
+      if (!isAdminLoggedIn) return;
+      const w = state.workers.find((item) => item.id === workerId);
+      if (!w) return;
+      const cur = workerAccountStatus(w);
+      if (cur === 'pending_review' || cur === 'rejected') return showToast('اعتمد الحساب من قسم مراجعة الحسابات أولاً');
+      const next = cur === 'active' ? 'suspended' : 'active';
+      const batch = firestoreDb.batch(), now = Date.now();
+      batch.update(firestoreDb.collection('workers').doc(w.id), { status: next, updatedAt: now });
+      if (state.accounts.some((a) => a.id === w.id)) batch.update(firestoreDb.collection('accounts').doc(w.id), { status: next, updatedAt: now });
+      await batch.commit();
+      showToast('تم تحديث حالة العامل');
+    }
+
+    function renderAll() {
+      renderWelcome();
+      document.getElementById('maintenanceBanner').classList.toggle('hidden', !state.settings.maintenance);
+      updateSadadHeader(); updateFinancialPreview(); renderAccountBars();
+      if (state.workerProfile.nni && document.activeElement !== document.getElementById('workerNni')) document.getElementById('workerNni').value = state.workerProfile.nni;
+      if (state.workerProfile.idCardImage) {
+        tempWorkerIdImage = state.workerProfile.idCardImage;
+        const prev = document.getElementById('workerIdPreview');
+        if (prev) { prev.src = tempWorkerIdImage; prev.style.display = 'block'; }
+      }
+      applyAdminVisibility(); renderFamilyOrders(); renderWorkerSections();
+      if (isAdminLoggedIn) renderAdminSections();
+    }
+
+    function applyAdminVisibility() {
+      document.getElementById('adminLoginCard').classList.toggle('hidden', isAdminLoggedIn);
+      document.getElementById('adminPanel').classList.toggle('hidden', !isAdminLoggedIn);
+    }
+
+    function resetPrivateUi() {
+      ['workerNni', 'famAuthPass', 'wrkAuthPass', 'adminPasswordInput'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const prev = document.getElementById('workerIdPreview');
+      if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
+      ['adminAccountsList', 'adminOrdersList', 'adminWorkersList', 'ledgerList'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+    }
+
+    function renderFamilyOrders() {
+      const container = document.getElementById('familyOrdersList');
+      const famAcc = getCurrentAccount('family');
+      const famOrders = (famAcc && authUser) ? state.orders.filter((o) => o.familyUid === authUser.uid) : [];
+      document.getElementById('familyOrdersCount').textContent = `${famOrders.length} طلب`;
+      if (!famOrders.length) return (container.innerHTML = `<p class="muted">${famAcc ? 'لا توجد طلبات مسجلة.' : 'سجّل الدخول بحساب عميل لعرض طلباتك.'}</p>`);
+      container.innerHTML = famOrders.map((o) => {
+        const liveInfo = (o.workerLat && o.workerLng) ? `<div class="muted">موقع العامل المباشر: ${escapeHtml(o.workerLat)}, ${escapeHtml(o.workerLng)} (±${escapeHtml(o.workerAccuracy || '?')} م)</div>` : '';
+        return `<div class="order-item">
+          <div class="order-head"><strong>#${escapeHtml(o.id)} • ${escapeHtml(o.serviceLabel)}</strong>${statusBadge(o.status)}</div>
+          <div class="meta-grid"><div><strong>الحي:</strong> ${escapeHtml(o.district)}</div><div><strong>رسم التطبيق:</strong> ${escapeHtml(String(o.appFee ?? 50))} MRU</div>${o.baseAmount > 0 ? `<div><strong>قيمة الخدمة:</strong> ${escapeHtml(String(o.baseAmount))} MRU</div>` : ''}</div>
+          ${liveInfo}
+        </div>`;
+      }).join('');
+    }
+
+    function renderWorkerSections() {
+      const wrkAcc = getCurrentAccount('worker');
+      const canAccept = Boolean(wrkAcc && wrkAcc.status === 'active');
+      const available = wrkAcc ? state.orders.filter((o) => o.status === 'approved') : [];
+      document.getElementById('availableOrdersCount').textContent = `${available.length} طلب`;
+      document.getElementById('availableOrdersList').innerHTML = !available.length ? `<p class="muted">لا توجد طلبات معتمدة متاحة.</p>` : available.map((o) => `
+        <div class="order-item">
+          <div class="order-head"><strong>#${escapeHtml(o.id)} • ${escapeHtml(o.serviceLabel)}</strong>${statusBadge(o.status)}</div>
+          <div class="meta-grid"><div><strong>الحي:</strong> ${escapeHtml(o.district)}</div>${o.baseAmount > 0 ? `<div><strong>قيمة الخدمة:</strong> ${escapeHtml(String(o.baseAmount))} MRU</div>` : ''}<div><strong>عمولة المنصة:</strong> ${escapeHtml(String(o.workerTaxPercent ?? getPlatformFeePercent()))}%</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" ${canAccept ? '' : 'disabled style="opacity:.55;"'} onclick="acceptOrderAsWorker('${escapeHtml(o.id)}')">قبول الطلب</button>
+            ${o.lat && o.lng ? buildMapLinks(o.lat, o.lng) : ''}
+          </div>
+        </div>`).join('');
+
+      const mine = (wrkAcc && authUser) ? state.orders.filter((o) => o.workerUid === authUser.uid) : [];
+      document.getElementById('myWorkerOrdersList').innerHTML = !mine.length ? `<p class="muted">لم تقبل أي طلبات بعد.</p>` : mine.map((o) => {
+        let distHtml = '';
+        if (o.lat && o.lng && o.workerLat && o.workerLng) {
+          const km = haversineKm(Number(o.workerLat), Number(o.workerLng), Number(o.lat), Number(o.lng));
+          distHtml = `<div class="muted">المسافة التقريبية للعميل: ${formatDistance(km)}</div>`;
+        }
+        return `<div class="order-item">
+          <div class="order-head"><strong>#${escapeHtml(o.id)} • ${escapeHtml(o.serviceLabel)}</strong>${statusBadge(o.status)}</div>
+          <div class="meta-grid"><div><strong>العميل:</strong> ${escapeHtml(o.familyName)}</div><div><strong>الهاتف:</strong> ${escapeHtml(o.familyPhone)}</div><div><strong>الحي:</strong> ${escapeHtml(o.district)}</div></div>
+          ${distHtml}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            ${o.lat && o.lng ? buildMapLinks(o.lat, o.lng) : ''}
+            ${o.status === 'accepted' ? `<button type="button" class="btn btn-success btn-sm" onclick="completeOrderAsWorker('${escapeHtml(o.id)}')">إتمام الخدمة</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderProfitCenter() {
+      const currentRate = getPlatformFeePercent();
+      document.getElementById('profitRateLabel').textContent = `${currentRate}%`;
+      let pending = 0, collected = 0, gross = 0;
+      for (const item of financeLedgerCache) {
+        gross += parseFiniteNumber(item.grossAmount, 0);
+        if (item.status === 'collected') collected += parseFiniteNumber(item.commissionAmount, 0);
+        else pending += parseFiniteNumber(item.commissionAmount, 0);
+      }
+      document.getElementById('ledgerPendingTotal').textContent = `${pending} MRU`;
+      document.getElementById('ledgerCollectedTotal').textContent = `${collected} MRU`;
+      document.getElementById('statWorkerTax').textContent = `${collected} MRU`;
+      document.getElementById('ledgerCount').textContent = String(financeLedgerCache.length);
+      document.getElementById('ledgerGrossTotal').textContent = `${gross} MRU`;
+      document.getElementById('ledgerList').innerHTML = !financeLedgerCache.length ? `<p class="muted">لا توجد عمليات مالية.</p>` : financeLedgerCache.map((item) => {
+        const isCollected = item.status === 'collected', oid = escapeHtml(item.orderId || item.id);
+        return `<div class="order-item">
+          <div class="order-head"><strong>طلب #${oid}</strong><span class="badge ${isCollected ? 'b-approved' : 'b-pending'}">${isCollected ? 'تم التحصيل' : 'قيد التحصيل'}</span></div>
+          <div class="meta-grid"><div><strong>العميل:</strong> ${escapeHtml(item.familyName || '—')}</div><div><strong>قيمة الخدمة:</strong> ${escapeHtml(String(item.grossAmount || 0))} MRU</div><div><strong>العمولة:</strong> ${escapeHtml(String(item.commissionAmount || 0))} MRU</div></div>
+          ${!isCollected ? `<button type="button" class="btn btn-success btn-sm" onclick="confirmLedgerCollection('${oid}')">تأكيد التحصيل</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function renderAdminAccounts() {
+      const filter = document.getElementById('adminAccountFilter')?.value || 'all';
+      const list = state.accounts.filter((a) => filter === 'all' || a.status === filter);
+      document.getElementById('adminAccountsList').innerHTML = !list.length ? `<p class="muted">لا توجد حسابات.</p>` : list.map((a) => {
+        const [label, cls] = accountStatusMeta(a.status);
+        return `<div class="order-item">
+          <div class="order-head"><strong>${a.role === 'worker' ? 'عامل' : 'عميل'} • ${escapeHtml(a.name)} (${escapeHtml(a.phone)})</strong><span class="badge ${cls}">${label}</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${a.status !== 'active' ? `<button type="button" class="btn btn-success btn-sm" onclick="setAccountStatusAdmin('${escapeHtml(a.id)}','active')">موافقة</button>` : ''}
+            ${a.status !== 'suspended' ? `<button type="button" class="btn btn-warning btn-sm" onclick="setAccountStatusAdmin('${escapeHtml(a.id)}','suspended')">تعليق</button>` : ''}
+            ${a.status !== 'rejected' ? `<button type="button" class="btn btn-danger btn-sm" onclick="setAccountStatusAdmin('${escapeHtml(a.id)}','rejected')">رفض</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAdminSections() {
+      const q = (document.getElementById('adminSearch')?.value || '').trim().toLowerCase();
+      document.getElementById('statAppFees').textContent = `${state.orders.filter((o) => o.status !== 'rejected').reduce((s, o) => s + Number(o.appFee ?? 50), 0)} MRU`;
+      document.getElementById('statPendingAccounts').textContent = String(state.accounts.filter((a) => a.status === 'pending_review').length);
+      renderProfitCenter(); renderAdminAccounts();
+      const orders = state.orders.filter((o) => !q || [o.id, o.familyName, o.familyPhone, o.district, o.serviceLabel].some((v) => String(v || '').toLowerCase().includes(q)));
+      document.getElementById('adminOrdersList').innerHTML = !orders.length ? `<p class="muted">لا توجد طلبات.</p>` : orders.map((o) => `
+        <div class="order-item">
+          <div class="order-head"><strong>#${escapeHtml(o.id)} • ${escapeHtml(o.serviceLabel)}</strong>${statusBadge(o.status)}</div>
+          <div class="meta-grid"><div><strong>العميل:</strong> ${escapeHtml(o.familyName)}</div><div><strong>الحي:</strong> ${escapeHtml(o.district)}</div><div><strong>قيمة الخدمة:</strong> ${o.baseAmount > 0 ? escapeHtml(String(o.baseAmount)) + ' MRU' : 'لم تُحدد'}</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${o.status === 'pending_admin' ? `<button type="button" class="btn btn-success btn-sm" onclick="approveOrderAdmin('${escapeHtml(o.id)}')">موافقة وتحديد السعر</button>` : ''}
+            ${o.status === 'pending_admin' ? `<button type="button" class="btn btn-warning btn-sm" onclick="rejectOrderAdmin('${escapeHtml(o.id)}')">رفض</button>` : ''}
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteOrderAdmin('${escapeHtml(o.id)}')">حذف</button>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('adminWorkersList').innerHTML = !state.workers.length ? `<p class="muted">لا يوجد عمال.</p>` : state.workers.map((w) => {
+        const st = workerAccountStatus(w);
+        return `<div class="order-item">
+          <div class="order-head"><strong>${escapeHtml(w.name)} • ${escapeHtml(w.phone)}</strong><span class="badge ${accountStatusMeta(st)[1]}">${accountStatusMeta(st)[0]}</span></div>
+          <div class="muted">NNI: ${escapeHtml(w.nni)}</div>
+          ${w.idCardImage ? `<img src="${escapeHtml(w.idCardImage)}" alt="بطاقة العامل" style="max-height:110px;border-radius:8px;margin-top:6px;" />` : ''}
+          ${(st === 'active' || st === 'suspended') ? `<div style="margin-top:8px;"><button type="button" class="btn btn-secondary btn-sm" onclick="toggleWorkerStatus('${escapeHtml(w.id)}')">${st === 'active' ? 'تعليق' : 'تفعيل'}</button></div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function sortOrdersDesc(list) { return list.sort((a, b) => (new Date(b.createdAt || 0).getTime() || b.updatedAt || 0) - (new Date(a.createdAt || 0).getTime() || a.updatedAt || 0)); }
+    function docsToOrders(snap) { const list = []; snap.forEach((doc) => list.push({ ...normalizeOrderDoc(doc.data(), doc.id), _docId: doc.id })); return list; }
+    function stopListeners(list) { list.forEach((fn) => { try { fn(); } catch (e) {} }); list.length = 0; }
+    function stopRoleListeners() { stopListeners(roleUnsubs); workerOrderParts = { approved: [], mine: [] }; state.orders = []; state.workers = []; state.workerProfile = { name: '', phone: '', nni: '', idCardImage: '' }; }
+    function stopAllListeners() { stopListeners(adminUnsubs); stopRoleListeners(); if (unsubAccount) { try { unsubAccount(); } catch (e) {} unsubAccount = null; } }
+
+    function clearPrivateState() {
+      stopLiveTracking();
+      state.accounts = []; state.workers = []; state.orders = []; state.workerProfile = { name: '', phone: '', nni: '', idCardImage: '' };
+      financeLedgerCache = []; myAccount = null; isAdminLoggedIn = false; tempWorkerIdImage = ''; resetPrivateUi();
+    }
+
+    function startAdminListeners() {
+      const db = firestoreDb;
+      adminUnsubs.push(db.collection('accounts').onSnapshot((s) => { state.accounts = s.docs.map((d) => ({ ...(d.data() || {}), id: d.id })); renderAll(); }, () => {}));
+      adminUnsubs.push(db.collection('demandes').onSnapshot((s) => { state.orders = sortOrdersDesc(docsToOrders(s)); renderAll(); setSyncStatus(true); }, () => {}));
+      adminUnsubs.push(db.collection('workers').onSnapshot((s) => { state.workers = s.docs.map((d) => ({ ...(d.data() || {}), id: d.id })); renderAll(); }, () => {}));
+      adminUnsubs.push(db.collection(LEDGER_COLLECTION).onSnapshot((s) => { financeLedgerCache = s.docs.map((d) => ({ id: d.id, ...(d.data() || {}) })); if (isAdminLoggedIn) renderProfitCenter(); }, () => {}));
+    }
+
+    function startFamilyListeners(uid) {
+      roleUnsubs.push(firestoreDb.collection('demandes').where('familyUid', '==', uid).onSnapshot((s) => { state.orders = sortOrdersDesc(docsToOrders(s)); renderAll(); setSyncStatus(true); }, () => {}));
+    }
+
+    function startWorkerListeners(uid, isActive) {
+      const db = firestoreDb;
+      roleUnsubs.push(db.collection('workers').doc(uid).onSnapshot((doc) => {
+        if (doc.exists) { const d = doc.data() || {}; state.workerProfile = { name: d.name || '', phone: d.phone || '', nni: d.nni || '', idCardImage: d.idCardImage || '' }; state.workers = [{ ...d, id: doc.id }]; }
+        renderAll();
+      }, () => {}));
+      if (!isActive) return;
+      const apply = () => { const map = new Map(); [...workerOrderParts.approved, ...workerOrderParts.mine].forEach((o) => map.set(o.id, o)); state.orders = sortOrdersDesc([...map.values()]); renderAll(); setSyncStatus(true); };
+      roleUnsubs.push(db.collection('demandes').where('status', '==', 'approved').onSnapshot((s) => { workerOrderParts.approved = docsToOrders(s); apply(); }, () => {}));
+      roleUnsubs.push(db.collection('demandes').where('workerUid', '==', uid).onSnapshot((s) => { workerOrderParts.mine = docsToOrders(s); apply(); }, () => {}));
+    }
+
+    function startAccountListener(uid) {
+      let lastScope = '';
+      unsubAccount = firestoreDb.collection('accounts').doc(uid).onSnapshot((snap) => {
+        myAccount = snap.exists ? { ...(snap.data() || {}), id: snap.id } : null;
+        const scope = myAccount ? `${myAccount.role}:${myAccount.status}` : 'none';
+        if (scope !== lastScope) {
+          lastScope = scope; stopRoleListeners();
+          if (myAccount?.role === 'family') startFamilyListeners(uid);
+          else if (myAccount?.role === 'worker') startWorkerListeners(uid, myAccount.status === 'active');
+        }
+        renderAll();
+      }, () => {});
+    }
+
+    async function handleAuthState(user) {
+      stopAllListeners(); clearPrivateState(); authUser = user || null;
+      if (!user) return renderAll();
+      let admin = false;
+      try { admin = (await firestoreDb.collection('admins').doc(user.uid).get()).exists; } catch (e) {}
+      if (!authUser || authUser.uid !== user.uid) return;
+      if (admin) { isAdminLoggedIn = true; fillAdminSettingsForm(); startAdminListeners(); return renderAll(); }
+      startAccountListener(user.uid); renderAll();
+    }
+
+    function startSettingsListener() {
+      if (unsubSettings) { try { unsubSettings(); } catch (e) {} unsubSettings = null; }
+      unsubSettings = firestoreDb.collection('settings').doc('config').onSnapshot((doc) => {
+        if (!doc.exists) return;
+        const d = doc.data() || {}; delete d.adminPin; delete d.firebaseUrl;
+        state.settings = { ...state.settings, ...d }; saveLocalState();
+        if (isAdminLoggedIn) fillAdminSettingsForm();
+        renderAll();
+      }, () => {});
+    }
+
+    function initFirestoreLiveSync() {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        firestoreDb = firebase.firestore(); auth = firebase.auth(); firestoreReady = true; setSyncStatus(true);
+        startSettingsListener();
+        auth.onAuthStateChanged((u) => handleAuthState(u));
+      } catch (e) { setSyncStatus(false); }
+    }
+
+    async function deleteOrderFirestore(orderId) { try { await firestoreDb.collection('demandes').doc(orderId).delete(); return true; } catch (e) { return false; } }
+
+    async function saveSettingsFirestore(cfg) {
+      if (!firestoreReady || !firestoreDb || !isAdminLoggedIn) return false;
+      try {
+        await firestoreDb.collection('settings').doc('config').set({ sadadPhone: cfg.sadadPhone, appFee: cfg.appFee, workerTaxPercent: cfg.workerTaxPercent, platformFeePercent: cfg.platformFeePercent ?? cfg.workerTaxPercent, maintenance: cfg.maintenance, updatedAt: Date.now(), adminPin: firebase.firestore.FieldValue.delete() }, { merge: true });
+        return true;
+      } catch (e) { return false; }
+    }
+
+    async function testFirestoreSync() { const ok = await saveSettingsFirestore(state.settings); setSyncStatus(ok); showToast(ok ? 'المزامنة سليمة' : 'فشل الاختبار'); }
+
+    function setSyncStatus(online) {
+      const dot = document.getElementById('syncDot'), text = document.getElementById('syncText');
+      dot.classList.toggle('offline', !(online && firestoreReady));
+      text.textContent = (online && firestoreReady) ? 'مباشر' : 'غير متصل';
+    }
+
+    function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+    async function installPWA() {
+      if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; }
+      else showToast('اختر "إضافة إلى الشاشة الرئيسية" من المتصفح');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyLangLabels(); renderAll(); initMapSafe();
+      const fileInput = document.getElementById('workerIdFile');
+      if (fileInput) {
+        fileInput.addEventListener('change', () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          document.getElementById('workerIdStatus').textContent = 'جاري تجهيز الصورة...';
+          compressIdCardToSafeBase64(file, (b64) => {
+            tempWorkerIdImage = b64;
+            const prev = document.getElementById('workerIdPreview');
+            prev.src = b64; prev.style.display = 'block';
+            document.getElementById('workerIdStatus').textContent = file.name;
+          });
+        });
+      }
+      initFirestoreLiveSync();
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
